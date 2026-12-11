@@ -39,6 +39,7 @@ psql -U postgres -d mico_usta -f sql/08_iyzico_ve_google.sql
 
 # 9) micousta.com hizmet kataloğu (10 kategori, 70 hizmet; eski 6 örnek kategori pasife alınır)
 psql -U postgres -d mico_usta -f sql/09_hizmet_katalogu.sql
+psql -U postgres -d mico_usta -f sql/10_usta_basvuru.sql
 
 # 10) (İsteğe bağlı) sunum için demo verisi: backend çalışırken başka terminalde
 npm.cmd run demo:veri
@@ -63,6 +64,7 @@ npm.cmd run dev
    psql -U postgres -d mico_usta -f sql/07_yonetim_ve_profil.sql
    psql -U postgres -d mico_usta -f sql/08_iyzico_ve_google.sql
    psql -U postgres -d mico_usta -f sql/09_hizmet_katalogu.sql
+psql -U postgres -d mico_usta -f sql/10_usta_basvuru.sql
    ```
 4. `npm.cmd install`, ardından `npm.cmd run dev`.
 

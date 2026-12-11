@@ -88,6 +88,7 @@ async function oturumOlustur(user: any) {
       email: user.email ?? null,
       role: user.role,
       isProfileComplete: Boolean(user.full_name),
+      approvalStatus: user.role === "Technician" ? (user.approval_status ?? "Approved") : undefined,
     },
   };
 }
@@ -182,6 +183,9 @@ router.post("/otp/verify", async (req, res) => {
   try {
     const phone = telefonDuzenle(req.body.phone);
     const code = req.body.code;
+    // İsteğe bağlı: giriş ekranında seçilen rol. Verilirse numaranın o rolde bir hesabı olmalıdır; usta ve yönetici hesapları
+    // yeni açılmaz (onları yönetici tanımlar), seçilen rolle uyuşmayan hesap oturum açamaz.
+    const beklenenRol = ["Customer", "Technician", "Admin"].includes(req.body.expectedRole) ? (req.body.expectedRole as string) : null;
 
     if (!phone || typeof code !== "string" || !/^\d{6}$/.test(code)) {
       return res.status(400).json({
@@ -241,14 +245,43 @@ router.post("/otp/verify", async (req, res) => {
     const mevcutKullanici = await kullaniciyiTelefonlaBul(phone);
     let userResult = { rows: mevcutKullanici ? [mevcutKullanici] : [] } as { rows: any[] };
 
+    // Usta olmak isteyen yeni numara "Ustayım" ile girince onay bekleyen usta hesabı açılır (aşağıda); yalnız yönetici girişi kapalıdır.
+    if (beklenenRol === "Admin" && mevcutKullanici?.role !== "Admin") {
+      return res.status(403).json({
+        success: false,
+        data: null,
+        error: {
+          message: "Bu numara bir yönetici hesabı değil.",
+        },
+      });
+    }
+    if (beklenenRol && beklenenRol !== "Admin" && mevcutKullanici && mevcutKullanici.role !== beklenenRol) {
+      return res.status(403).json({
+        success: false,
+        data: null,
+        error: {
+          message:
+            mevcutKullanici.role === "Technician"
+              ? "Bu numara bir usta hesabı. Lütfen \"Ustayım\" girişini seçin."
+              : mevcutKullanici.role === "Admin"
+                ? "Bu numara bir yönetici hesabı. Lütfen yönetici girişini seçin."
+                : "Bu numara bir tekne sahibi hesabı. Lütfen \"Tekne sahibiyim\" girişini seçin.",
+        },
+      });
+    }
+
     if (userResult.rows.length === 0) {
       userResult = await pool.query(
         `INSERT INTO users
         (id, phone, role, is_active, created_at, updated_at)
-        VALUES (gen_random_uuid(), $1, 'Customer', TRUE, NOW(), NOW())
+        VALUES (gen_random_uuid(), $1, $2, TRUE, NOW(), NOW())
         RETURNING *`,
-        [phone]
+        [phone, beklenenRol === "Technician" ? "Technician" : "Customer"]
       );
+      if (beklenenRol === "Technician") {
+        // Yeni usta adayı: yönetici onaylayana kadar iş almaz.
+        userResult = await pool.query(`UPDATE users SET approval_status = 'Pending' WHERE id = $1 RETURNING *`, [userResult.rows[0].id]);
+      }
     }
 
     const user = userResult.rows[0];

@@ -1,13 +1,13 @@
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Dugme } from "@/components/Dugme";
 import { Ekran } from "@/components/Ekran";
 import { EkranBasligi } from "@/components/EkranBasligi";
 import { KategoriCipleri } from "@/components/KategoriCipleri";
 import { VeriDurumu } from "@/components/VeriDurumu";
-import { hizmetDurumu, paketDurumu, ustaDurumu, yonetimHizmetleri, yonetimPaketleri, yonetimUstalari } from "@/lib/api/yonetici";
+import { hizmetDurumu, paketDurumu, ustaDurumu, ustaOnayi, yonetimHizmetleri, yonetimPaketleri, yonetimUstalari } from "@/lib/api/yonetici";
 import { paraYaz } from "@/lib/metin";
 import { useOdaktaYenile, useVeri } from "@/lib/useVeri";
 import { Uyari } from "@/lib/uyari";
@@ -26,6 +26,8 @@ export default function Yonetim() {
   const hizmetler = useVeri(yonetimHizmetleri);
   const paketler = useVeri(yonetimPaketleri);
   const ustalar = useVeri(yonetimUstalari);
+  const [retId, setRetId] = useState<string | null>(null);
+  const [retNotu, setRetNotu] = useState("");
   const h = hizmetler.sessizYenile, p = paketler.sessizYenile, u = ustalar.sessizYenile;
   const yenile = useCallback(() => (h(), p(), u()), [h, p, u]);
   useOdaktaYenile(yenile);
@@ -145,7 +147,74 @@ export default function Yonetim() {
                   {us.openJobCount > 0 ? `${us.openJobCount} aktif iş` : "Müsait"}
                 </Text>
               </View>
-              {us.isActive ? (
+              {us.approvalStatus !== "Approved" ? (
+                <View style={styles.basvuru}>
+                  <Text style={{ fontWeight: "800", color: us.approvalStatus === "Pending" ? renk.birincil : renk.mercan }}>
+                    {us.approvalStatus === "Pending" ? "Onay bekliyor" : "Reddedildi"}
+                    {us.experienceYears !== null ? ` · ${us.experienceYears} yıl deneyim` : ""}
+                  </Text>
+                  {us.expertiseAreas.length ? <Text style={yazi.soluk}>Alanlar: {us.expertiseAreas.join(", ")}</Text> : null}
+                  {us.bio ? <Text style={yazi.soluk}>{us.bio}</Text> : null}
+                  {us.approvalNote ? <Text style={yazi.soluk}>Ret gerekçesi: {us.approvalNote}</Text> : null}
+                  {us.cvUrl ? (
+                    <Pressable onPress={() => Linking.openURL(us.cvUrl!)} accessibilityRole="link">
+                      <Text style={{ color: renk.birincil, fontWeight: "700", textDecorationLine: "underline" }}>Özgeçmişi aç</Text>
+                    </Pressable>
+                  ) : (
+                    <Text style={yazi.soluk}>Özgeçmiş yüklenmemiş.</Text>
+                  )}
+                  {us.appliedAt ? (
+                    <View style={styles.eylemler}>
+                      <Pressable
+                        onPress={async () => {
+                          try {
+                            await ustaOnayi(us.id, true);
+                            yenile();
+                          } catch (e) {
+                            Uyari.alert("Yapılamadı", e instanceof Error ? e.message : "Hata");
+                          }
+                        }}
+                        style={[styles.kucukDugme, { backgroundColor: "#E7F5EE" }]}
+                        accessibilityRole="button"
+                      >
+                        <Text style={{ color: renk.basari, fontWeight: "700" }}>Onayla</Text>
+                      </Pressable>
+                      {us.approvalStatus === "Pending" ? (
+                        <Pressable onPress={() => (setRetId(retId === us.id ? null : us.id), setRetNotu(""))} style={[styles.kucukDugme, { backgroundColor: renk.mercanAcik }]} accessibilityRole="button">
+                          <Text style={{ color: renk.mercan, fontWeight: "700" }}>Reddet</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : (
+                    <Text style={yazi.soluk}>Henüz başvuru formunu doldurmadı.</Text>
+                  )}
+                  {retId === us.id ? (
+                    <View style={{ gap: bosluk.sm }}>
+                      <TextInput
+                        value={retNotu}
+                        onChangeText={setRetNotu}
+                        placeholder="Gerekçe (usta görecek)"
+                        placeholderTextColor={renk.metinSoluk}
+                        style={styles.retGirdi}
+                      />
+                      <Dugme
+                        yazi="Reddi gönder"
+                        pasif={retNotu.trim().length < 3}
+                        basildi={async () => {
+                          try {
+                            await ustaOnayi(us.id, false, retNotu.trim());
+                            setRetId(null);
+                            yenile();
+                          } catch (e) {
+                            Uyari.alert("Yapılamadı", e instanceof Error ? e.message : "Hata");
+                          }
+                        }}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+              {us.isActive && us.approvalStatus === "Approved" ? (
                 <Pressable
                   onPress={() => router.push({ pathname: "/(yonetici)/is-ata", params: { ustaId: us.id, ad: us.fullName ?? "" } })}
                   style={[styles.kucukDugme, { backgroundColor: renk.birincilKoyu, alignSelf: "flex-start" }]}
@@ -199,6 +268,8 @@ function Eylemler({ aktif, duzenle, durum }: { aktif: boolean; duzenle: () => vo
 }
 
 const styles = StyleSheet.create({
+  basvuru: { gap: bosluk.xs, padding: bosluk.md, borderRadius: yaricap.md, backgroundColor: renk.arkaplan, borderWidth: 1, borderColor: renk.kenarlik },
+  retGirdi: { height: 46, borderWidth: 1, borderColor: renk.kenarlik, borderRadius: yaricap.md, paddingHorizontal: bosluk.md, backgroundColor: renk.kart, color: renk.metin },
   ustSatir: { flexDirection: "row", alignItems: "center", gap: bosluk.md, justifyContent: "space-between" },
   ekle: { color: renk.mercan, fontWeight: "800" },
   kart: { backgroundColor: renk.kart, borderRadius: yaricap.md, borderWidth: 1, borderColor: renk.kenarlik, padding: bosluk.lg, gap: bosluk.sm },

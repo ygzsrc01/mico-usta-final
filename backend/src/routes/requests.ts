@@ -194,7 +194,7 @@ router.post(
       );
 
       if (otomatikAtamaAcik()) {
-        const ustaId = await enUygunUstayiBul(db);
+        const ustaId = await enUygunUstayiBul(db, null, talepId);
         if (ustaId) await ustaAta(db, talepId, ustaId);
       }
 
@@ -395,7 +395,7 @@ router.post(
 
       // Otomatik atama açıksa başka bir ustaya aktar.
       if (otomatikAtamaAcik()) {
-        const yeni = await enUygunUstayiBul(db, req.userId!);
+        const yeni = await enUygunUstayiBul(db, req.userId!, id);
         if (yeni) await ustaAta(db, id, yeni);
       }
     });

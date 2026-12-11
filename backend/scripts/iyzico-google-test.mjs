@@ -63,8 +63,90 @@ async function main() {
   const kodGecersiz = await api("POST", "/api/auth/otp/verify", null, { phone: "05000000004", code: "12345" });
   kontrol(kodGecersiz.durum === 400, "5 haneli kod reddedilir");
 
+  bolum("Rol seçimli giriş (expectedRole)");
+  let r;
+  const kodAl = async (tel) => {
+    for (;;) {
+      const r = await api("POST", "/api/auth/otp/request", null, { phone: tel });
+      if (r.durum === 429) { await new Promise((x) => setTimeout(x, 8000)); continue; }
+      return r.data.devCode;
+    }
+  };
+  const dogrula = async (tel, rol) => api("POST", "/api/auth/otp/verify", null, { phone: tel, code: await kodAl(tel), expectedRole: rol });
+  const musteriJetonu = (await dogrula(MUSTERI.replace("+90", "0"), "Customer")).data?.accessToken ?? null;
+  const rastgele = () => "0599" + String(Math.floor(Math.random() * 1e7)).padStart(7, "0");
+  const yeniUsta = rastgele();
+  const yeniMusteri = rastgele();
+  r = await dogrula(yeniUsta, "Admin");
+  kontrol(r.durum === 403, "kayıtsız numara yönetici olarak giremez (403)");
+  r = await dogrula(USTA.replace("+90", "0"), "Customer");
+  kontrol(r.durum === 403 && /Ustayım/.test(r.error?.message ?? ""), "usta numarası tekne sahibi olarak giremez (403)");
+  r = await dogrula(USTA.replace("+90", "0"), "Technician");
+  kontrol(r.success && r.data.user.role === "Technician" && r.data.user.approvalStatus === "Approved", "kayıtlı usta numarası usta olarak girer (onaylı)");
+  r = await dogrula(yeniMusteri, "Customer");
+  kontrol(r.success && r.data.user.role === "Customer", "yeni numara tekne sahibi olarak hesap açar");
+  r = await dogrula(yeniMusteri, "Technician");
+  kontrol(r.durum === 403 && /tekne sahibi hesabı/.test(r.error?.message ?? ""), "tekne sahibi numarası usta olarak giremez (403)");
+
+  bolum("Usta başvurusu ve yönetici onayı");
+  r = await dogrula(yeniUsta, "Technician");
+  kontrol(r.success && r.data.user.role === "Technician" && r.data.user.approvalStatus === "Pending", "yeni numara \"Ustayım\" ile onay bekleyen usta olarak açılır");
+  const aday = r.data;
+  let d = await api("GET", "/api/users/me", aday.accessToken);
+  kontrol(d.data?.approvalStatus === "Pending", "profilde başvuru durumu Pending görünür");
+  d = await api("GET", "/api/users/me/technician-application", aday.accessToken);
+  kontrol(d.success && d.data.submitted === false, "başvuru henüz gönderilmemiş");
+  const kategoriler = (await api("GET", "/api/categories", aday.accessToken)).data ?? [];
+  kontrol(kategoriler.length >= 5, "kategori listesi alınır (" + kategoriler.length + ")");
+  const gecerli = { fullName: "Deneme Usta", experienceYears: 8, city: "İstanbul", about: "Dizel motor ve elektrik.", categoryIds: [kategoriler[0].id, kategoriler[1].id] };
+  d = await api("POST", "/api/users/me/technician-application", aday.accessToken, { ...gecerli, fullName: "Tek" });
+  kontrol(d.durum === 400, "ad soyad eksikse başvuru reddedilir");
+  d = await api("POST", "/api/users/me/technician-application", aday.accessToken, { ...gecerli, categoryIds: [] });
+  kontrol(d.durum === 400, "uzmanlık alanı seçilmezse reddedilir");
+  d = await api("POST", "/api/users/me/technician-application", aday.accessToken, { ...gecerli, experienceYears: -1 });
+  kontrol(d.durum === 400, "geçersiz deneyim yılı reddedilir");
+  d = await api("POST", "/api/users/me/technician-application", aday.accessToken, { ...gecerli, cvAssetId: "00000000-0000-0000-0000-000000000000" });
+  kontrol(d.durum === 400, "olmayan CV dosyası reddedilir");
+  // CV: PDF yükleme
+  const yuk = await api("POST", "/api/assets/upload-url", aday.accessToken, { purpose: "TechnicianCv", contentType: "application/pdf", fileName: "cv.pdf" });
+  kontrol(yuk.success, "CV için PDF yükleme adresi verilir");
+  const put = await fetch(API + yuk.data.uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: Buffer.from("%PDF-1.4 test") });
+  kontrol(put.ok, "PDF yüklenir");
+  const onay = await api("POST", "/api/assets/" + yuk.data.assetId + "/confirm", aday.accessToken, {});
+  kontrol(onay.success, "CV yüklemesi onaylanır");
+  const pdfBaska = await api("POST", "/api/assets/upload-url", aday.accessToken, { purpose: "BoatPhoto", contentType: "application/pdf" });
+  kontrol(pdfBaska.durum === 400, "PDF yalnız CV amacıyla yüklenebilir");
+  d = await api("POST", "/api/users/me/technician-application", aday.accessToken, { ...gecerli, cvAssetId: yuk.data.assetId });
+  kontrol(d.durum === 201 && d.data.submitted && d.data.approvalStatus === "Pending" && d.data.categoryIds.length === 2 && !!d.data.cvUrl, "başvuru kaydedilir (deneyim, alanlar, CV)");
+  const yonetici = await girisYap(YONETICI);
+  d = await api("GET", "/api/admin/technicians", yonetici.accessToken);
+  kontrol(d.success && !d.data.some((x) => x.id === aday.user.id), "onaysız usta atama listesinde görünmez");
+  d = await api("GET", "/api/admin/technicians/all", yonetici.accessToken);
+  const kayit = d.data?.find((x) => x.id === aday.user.id);
+  kontrol(kayit?.approvalStatus === "Pending" && kayit.experienceYears === 8 && !!kayit.cvUrl, "yönetici başvuruyu deneyim ve CV ile görür");
+  d = await api("GET", "/api/notifications", yonetici.accessToken);
+  kontrol(JSON.stringify(d.data ?? "").includes("Yeni usta başvurusu"), "yöneticiye \"Yeni usta başvurusu\" bildirimi gider");
+  d = await api("POST", "/api/admin/technicians/" + aday.user.id + "/approval", yonetici.accessToken, { approve: false });
+  kontrol(d.durum === 400, "gerekçesiz reddetme olmaz");
+  d = await api("POST", "/api/admin/technicians/" + aday.user.id + "/approval", yonetici.accessToken, { approve: false, note: "Belgeler eksik" });
+  kontrol(d.success && d.data.approvalStatus === "Rejected", "yönetici gerekçeyle reddeder");
+  d = await api("GET", "/api/users/me/technician-application", aday.accessToken);
+  kontrol(d.data?.approvalStatus === "Rejected" && d.data.approvalNote === "Belgeler eksik", "usta ret gerekçesini görür");
+  d = await api("POST", "/api/users/me/technician-application", aday.accessToken, gecerli);
+  kontrol(d.durum === 201 && d.data.approvalStatus === "Pending", "reddedilen usta yeniden başvurabilir");
+  d = await api("POST", "/api/admin/technicians/" + aday.user.id + "/approval", yonetici.accessToken, { approve: true });
+  kontrol(d.success && d.data.approvalStatus === "Approved", "yönetici onaylar");
+  d = await api("GET", "/api/admin/technicians", yonetici.accessToken);
+  kontrol(d.data?.some((x) => x.id === aday.user.id), "onaylanan usta atama listesine girer");
+  d = await api("POST", "/api/users/me/technician-application", aday.accessToken, gecerli);
+  kontrol(d.durum === 409, "onaylı usta yeniden başvuramaz");
+  d = await api("GET", "/api/notifications", aday.accessToken);
+  kontrol(JSON.stringify(d.data ?? "").includes("Başvurunuz onaylandı"), "usta onay bildirimini alır");
+  d = await api("GET", "/api/users/me/technician-application", musteriJetonu ?? "x");
+  kontrol(d.durum === 403 || d.durum === 401, "başvuru ucu yalnız usta rolüne açık");
+
   bolum("Google ile giriş");
-  let r = await api("POST", "/api/auth/google", null, {});
+  r = await api("POST", "/api/auth/google", null, {});
   kontrol([400, 503].includes(r.durum), `jeton olmadan reddedilir (${r.durum})`);
   r = await api("POST", "/api/auth/google", null, { idToken: "sahte.jeton.degeri" });
   kontrol([401, 503].includes(r.durum), `sahte jeton reddedilir (${r.durum})`);

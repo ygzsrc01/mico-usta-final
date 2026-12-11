@@ -6,7 +6,7 @@ import { Ekran } from "@/components/Ekran";
 import { GeriBasligi } from "@/components/GeriBasligi";
 import { MetinGirdisi } from "@/components/MetinGirdisi";
 import { useOturum } from "@/context/OturumContext";
-import { otpDogrula, otpIste } from "@/lib/api/auth";
+import { otpDogrula, otpIste, type GirisRolu } from "@/lib/api/auth";
 import { StatusBar } from "expo-status-bar";
 import { renk } from "@/theme";
 
@@ -14,7 +14,7 @@ import { renk } from "@/theme";
 export default function Dogrulama() {
   const router = useRouter();
   const { girisTamamla } = useOturum();
-  const { telefon, bekle, devKod } = useLocalSearchParams<{ telefon: string; bekle?: string; devKod?: string }>();
+  const { telefon, bekle, devKod, rol } = useLocalSearchParams<{ telefon: string; bekle?: string; devKod?: string; rol?: GirisRolu }>();
 
   const [kod, setKod] = useState(devKod ?? "");
   const [gelistirme, setGelistirme] = useState(Boolean(devKod));
@@ -33,7 +33,7 @@ export default function Dogrulama() {
     setHata(null);
     setYukleniyor(true);
     try {
-      const tokenlar = await otpDogrula(telefon, kod);
+      const tokenlar = await otpDogrula(telefon, kod, rol);
       await girisTamamla(tokenlar);
       router.replace("/");
     } catch (e) {

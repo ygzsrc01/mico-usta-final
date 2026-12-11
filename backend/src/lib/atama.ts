@@ -8,7 +8,7 @@ type Sorgulayici = Pick<PoolClient, "query">;
 // Talebi bir ustaya atar; usta kabul edene kadar atama "bekliyor" durumundadır.
 export async function ustaAta(db: Sorgulayici, talepId: string, ustaId: string) {
   const usta = await db.query(
-    `SELECT id, full_name FROM users WHERE id = $1 AND role = 'Technician' AND is_active = TRUE`,
+    `SELECT id, full_name FROM users WHERE id = $1 AND role = 'Technician' AND is_active = TRUE AND approval_status = 'Approved'`,
     [ustaId],
   );
   if (usta.rows.length === 0) throw new IstekHatasi(400, "Usta bulunamadı veya aktif değil.");
@@ -46,20 +46,26 @@ export async function ustaAta(db: Sorgulayici, talepId: string, ustaId: string) 
   return usta.rows[0] as { id: string; full_name: string | null };
 }
 
-// Otomatik atama: aktif ustalardan elinde en az açık iş olanı seçer. Usta yoksa null döner.
-export async function enUygunUstayiBul(db: Sorgulayici, haricUstaId: string | null = null) {
+// Otomatik atama: onaylı, aktif ustalar arasından önce talebin hizmet kategorisinde uzman olanları, sonra elinde en az
+// açık iş olanı seçer. Uzman usta yoksa tüm onaylı ustalara bakar. Usta yoksa null döner.
+export async function enUygunUstayiBul(db: Sorgulayici, haricUstaId: string | null = null, talepId: string | null = null) {
   const sonuc = await db.query(
     `SELECT u.id
      FROM users u
      LEFT JOIN service_requests sr
        ON sr.technician_id = u.id
       AND sr.status IN ('Requested', 'Quoted', 'Approved', 'Started')
-     WHERE u.role = 'Technician' AND u.is_active = TRUE
+     WHERE u.role = 'Technician' AND u.is_active = TRUE AND u.approval_status = 'Approved'
        AND ($1::uuid IS NULL OR u.id <> $1::uuid)
      GROUP BY u.id
-     ORDER BY COUNT(sr.id) ASC, random()
+     ORDER BY EXISTS (
+                SELECT 1 FROM technician_categories tc
+                JOIN service_requests hedef ON hedef.id = $2::uuid AND hedef.category_id = tc.category_id
+                WHERE tc.technician_id = u.id
+              ) DESC,
+              COUNT(sr.id) ASC, random()
      LIMIT 1`,
-    [haricUstaId],
+    [haricUstaId, talepId],
   );
   return (sonuc.rows[0]?.id as string | undefined) ?? null;
 }

@@ -20,7 +20,7 @@ router.get(
               COUNT(sr.id) FILTER (WHERE sr.status IN ('Requested','Quoted','Approved','Started'))::int AS acik_is
        FROM users u
        LEFT JOIN service_requests sr ON sr.technician_id = u.id
-       WHERE u.role = 'Technician' AND u.is_active = TRUE
+       WHERE u.role = 'Technician' AND u.is_active = TRUE AND u.approval_status = 'Approved'
        GROUP BY u.id
        ORDER BY u.full_name NULLS LAST`,
     );

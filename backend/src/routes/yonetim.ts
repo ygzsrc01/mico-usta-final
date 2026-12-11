@@ -4,6 +4,8 @@ import { IstekHatasi } from "../lib/kimlik.js";
 import { metinYaDaNull, sar, transaction } from "../lib/islem.js";
 import { basari, kimlikDogrula, rolGerekli } from "../lib/kimlik.js";
 import { kullaniciyiTelefonlaBul, telefonuStandartYap } from "../lib/telefon.js";
+import { bildirimOlustur } from "../lib/bildirim.js";
+import { dosyaAdresi, tabanAdres } from "../lib/talep.js";
 import { planDonustur, planHaklari } from "./plans.js";
 
 // Sistem yönetimi (Admin): hizmetler, abonelik paketleri, ustalar. /api/admin/... altında.
@@ -169,12 +171,13 @@ router.post(
 // ---------- Ustalar ----------
 const ustaSecimi = `
   SELECT u.id, u.full_name, u.phone, u.email, u.specialty, u.city, u.bio, u.certifications, u.expertise_areas, u.is_available,
-         u.is_active, u.created_at,
+         u.is_active, u.created_at, u.approval_status, u.approval_note, u.experience_years, u.applied_at, a.storage_key AS cv_anahtar,
          COUNT(sr.id) FILTER (WHERE sr.status IN ('Requested','Quoted','Approved','Started'))::int AS acik,
          COUNT(sr.id) FILTER (WHERE sr.status = 'Completed')::int AS biten,
          (SELECT AVG(rating)::numeric(3,2) FROM service_ratings r WHERE r.technician_id = u.id) AS puan,
          (SELECT COUNT(*)::int FROM service_ratings r WHERE r.technician_id = u.id) AS puan_sayisi
   FROM users u LEFT JOIN service_requests sr ON sr.technician_id = u.id
+  LEFT JOIN media_assets a ON a.id = u.cv_asset_id
   WHERE u.role = 'Technician'`;
 
 export const ustaDonustur = (r: any) => ({
@@ -194,13 +197,17 @@ export const ustaDonustur = (r: any) => ({
   completedJobCount: r.biten,
   rating: r.puan === null ? null : Number(r.puan),
   ratingCount: r.puan_sayisi,
+  approvalStatus: (r.approval_status ?? "Approved") as "Pending" | "Approved" | "Rejected",
+  approvalNote: r.approval_note ?? null,
+  experienceYears: r.experience_years ?? null,
+  appliedAt: r.applied_at ?? null,
 });
 
 router.get(
   "/technicians/all",
-  sar("YÖNETİM USTALAR", async (_req, res) => {
-    const r = await pool.query(`${ustaSecimi} GROUP BY u.id ORDER BY u.is_active DESC, u.full_name`);
-    return basari(res, r.rows.map(ustaDonustur));
+  sar("YÖNETİM USTALAR", async (req, res) => {
+    const r = await pool.query(`${ustaSecimi} GROUP BY u.id, a.storage_key ORDER BY (u.approval_status = 'Pending') DESC, u.is_active DESC, u.full_name`);
+    return basari(res, r.rows.map((x) => ({ ...ustaDonustur(x), cvUrl: x.cv_anahtar ? dosyaAdresi(tabanAdres(req), x.cv_anahtar) : null })));
   }),
 );
 
@@ -255,6 +262,35 @@ router.put(
     if (!r.rows[0]) throw new IstekHatasi(404, "Usta bulunamadı.");
     const u = await pool.query(`${ustaSecimi} AND u.id = $1 GROUP BY u.id`, [req.params.id]);
     return basari(res, ustaDonustur(u.rows[0]));
+  }),
+);
+
+// Başvuruyu onayla/reddet: onaylanan usta iş almaya başlar; reddedilen, notu okuyup yeniden başvurabilir.
+router.post(
+  "/technicians/:id/approval",
+  sar("USTA ONAYI", async (req, res) => {
+    if (!uuidMu(req.params.id)) throw new IstekHatasi(404, "Usta bulunamadı.");
+    const onay = req.body?.approve === true;
+    const not = metinYaDaNull(req.body?.note, 500);
+    if (!onay && !not) throw new IstekHatasi(400, "Reddetme gerekçesini yazın; usta bunu görecek.");
+    const r = await transaction(async (db) => {
+      const s = await db.query(
+        `UPDATE users SET approval_status = $2, approval_note = $3, updated_at = NOW()
+         WHERE id = $1 AND role = 'Technician' RETURNING id`,
+        [req.params.id, onay ? "Approved" : "Rejected", onay ? null : not],
+      );
+      if (!s.rows[0]) return null;
+      await bildirimOlustur(
+        db,
+        req.params.id as string,
+        "General",
+        onay ? "Başvurunuz onaylandı" : "Başvurunuz onaylanmadı",
+        onay ? "Artık size iş atanabilir. Hoş geldiniz!" : `Gerekçe: ${not}. Bilgilerinizi güncelleyip yeniden başvurabilirsiniz.`,
+      );
+      return s.rows[0];
+    });
+    if (!r) throw new IstekHatasi(404, "Usta bulunamadı.");
+    return basari(res, { id: req.params.id, approvalStatus: onay ? "Approved" : "Rejected" });
   }),
 );
 

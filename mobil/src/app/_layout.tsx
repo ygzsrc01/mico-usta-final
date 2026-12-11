@@ -8,7 +8,10 @@ import { useBildirimYonlendirme } from "@/lib/push";
 // Gezinme yapısı, kayıtlı oturum geri yüklendikten sonra kurulur. Böylece sayfa yenilendiğinde (web) ya da
 // uygulama bir bağlantıyla açıldığında açılan adres korunur; kullanıcı ana sayfaya atılmaz.
 function Gezinme() {
-  const { hazir, rol } = useOturum();
+  const { hazir, rol, kullanici } = useOturum();
+  // Yeni usta adayı (onay bekliyor / reddedildi) iş ekranları yerine başvuru ekranını görür.
+  const ustaBasvuruda = rol === "Technician" && (kullanici?.approvalStatus === "Pending" || kullanici?.approvalStatus === "Rejected");
+  const ustaOnayli = rol === "Technician" && !ustaBasvuruda;
   // Başlık yazı tipi: yüklenene kadar (ya da yüklenemezse en fazla ~sistem) bekleme ekranı gösterilir.
   const [yaziTipi, yaziTipiHatasi] = useFonts({ Fraunces_600SemiBold });
   useBildirimYonlendirme(hazir ? rol : null); // push bildirimine dokununca ilgili iş açılır
@@ -26,8 +29,11 @@ function Gezinme() {
       <Stack.Protected guard={rol === "Customer"}>
         <Stack.Screen name="(musteri)" />
       </Stack.Protected>
-      <Stack.Protected guard={rol === "Technician"}>
+      <Stack.Protected guard={ustaOnayli}>
         <Stack.Screen name="(usta)" />
+      </Stack.Protected>
+      <Stack.Protected guard={ustaBasvuruda}>
+        <Stack.Screen name="usta-basvuru" />
       </Stack.Protected>
       <Stack.Protected guard={rol === "Admin"}>
         <Stack.Screen name="(yonetici)" />

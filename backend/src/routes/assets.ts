@@ -15,8 +15,8 @@ import { dosyaAdresi, tabanAdres } from "../lib/talep.js";
 // Sunucuya taşınınca bu katman bir bulut depolamasıyla (ör. Google Cloud Storage) değiştirilebilir.
 
 export const YUKLEME_KLASORU = path.resolve(process.env.UPLOAD_DIR || "uploads");
-const AMACLAR = ["BoatPhoto", "RequestAttachment", "JobLogPhoto", "Avatar"];
-const TURLER: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic" };
+const AMACLAR = ["BoatPhoto", "RequestAttachment", "JobLogPhoto", "Avatar", "TechnicianCv"];
+const TURLER: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf" };
 const EN_BUYUK_BAYT = 10 * 1024 * 1024;
 const IMZA_SURESI_MS = 15 * 60 * 1000;
 
@@ -43,7 +43,9 @@ router.post(
     const { purpose, contentType, fileName } = req.body || {};
     if (!AMACLAR.includes(purpose)) throw new IstekHatasi(400, "Geçersiz yükleme amacı.");
     const uzanti = TURLER[contentType];
-    if (!uzanti) throw new IstekHatasi(400, "Yalnız JPEG, PNG, WEBP veya HEIC görsel yüklenebilir.");
+    if (!uzanti || (contentType === "application/pdf" && purpose !== "TechnicianCv")) {
+      throw new IstekHatasi(400, "Yalnız JPEG, PNG, WEBP veya HEIC görsel yüklenebilir (özgeçmiş için PDF de olur).");
+    }
 
     const kayit = await pool.query(
       `INSERT INTO media_assets (id, owner_id, purpose, content_type, file_name, storage_key, status, created_at)

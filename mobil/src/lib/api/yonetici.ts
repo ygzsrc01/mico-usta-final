@@ -66,6 +66,8 @@ export type UstaGirdisi = {
 export const yonetimUstalari = () => istek<YonetimUstasi[]>("/api/admin/technicians/all");
 export const ustaKaydet = (id: string | null, g: UstaGirdisi) =>
   istek<YonetimUstasi>(id ? `/api/admin/technicians/${id}` : "/api/admin/technicians", json(id ? "PUT" : "POST", g));
+export const ustaOnayi = (id: string, onayla: boolean, not?: string) =>
+  istek<unknown>(`/api/admin/technicians/${id}/approval`, json("POST", { approve: onayla, note: not }));
 export const ustaDurumu = (id: string, aktif: boolean) => istek<unknown>(`/api/admin/technicians/${id}/active`, json("POST", { isActive: aktif }));
 
 export const yonetimMusterileri = () => istek<YonetimMusterisi[]>("/api/admin/customers");

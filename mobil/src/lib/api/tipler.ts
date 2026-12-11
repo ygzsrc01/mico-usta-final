@@ -61,6 +61,34 @@ export type Kullanici = {
   email: string | null;
   role: "Customer" | "Technician" | "Admin";
   isProfileComplete: boolean;
+  approvalStatus?: OnayDurumu; // yalnız usta hesaplarında: yeni usta adayı yönetici onaylayana kadar "Pending"
+};
+
+export type OnayDurumu = "Pending" | "Approved" | "Rejected";
+
+export type UstaBasvurusu = {
+  approvalStatus: OnayDurumu;
+  approvalNote: string | null;
+  submitted: boolean;
+  appliedAt: string | null;
+  fullName: string;
+  phoneNumber: string | null;
+  city: string | null;
+  about: string | null;
+  experienceYears: number | null;
+  categoryIds: string[];
+  cvAssetId: string | null;
+  cvUrl: string | null;
+  cvFileName: string | null;
+};
+
+export type UstaBasvuruGovdesi = {
+  fullName: string;
+  experienceYears: number;
+  city: string;
+  about: string;
+  categoryIds: string[];
+  cvAssetId?: string | null;
 };
 
 export type Tokenlar = {
@@ -526,6 +554,11 @@ export type YonetimUstasi = {
   completedJobCount: number;
   rating: number | null;
   ratingCount: number;
+  approvalStatus: OnayDurumu;
+  approvalNote: string | null;
+  experienceYears: number | null;
+  appliedAt: string | null;
+  cvUrl: string | null;
 };
 
 export type YonetimMusterisi = {
