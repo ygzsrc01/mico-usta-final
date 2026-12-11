@@ -99,16 +99,23 @@ async function geriCagri(req: Request, res: Response) {
       const tutarDogru = Math.abs(sonuc.odenenTutar - Number(odeme.amount)) < 0.01;
       if (sonuc.basarili && tutarDogru && sonuc.odemeKimligi === odeme.id) {
         await transaction(async (db) => {
+          const row = await talepSatiriGetir(db, odeme.request_id, { id: odeme.user_id, rol: "Customer" }, true);
+          if (row.status !== "Quoted" || row.quote_id === null) {
+            // Teklif bu arada reddedildi/iptal oldu: teklif onaylanmaz. iyzico'da tahsilat yapıldıysa elle iade gerekir.
+            await db.query(
+              `UPDATE payments SET status = 'Failed', provider_payment_id = $2, failure_reason = 'Teklif artık geçerli değil; iyzico panelinden iade edilmelidir.', completed_at = NOW()
+               WHERE id = $1 AND status = 'RequiresAction'`,
+              [odeme.id, sonuc.iyzicoOdemeId],
+            );
+            return;
+          }
           const g = await db.query(
             `UPDATE payments SET status = 'Succeeded', provider_payment_id = $2, completed_at = NOW()
              WHERE id = $1 AND status = 'RequiresAction' RETURNING id`,
             [odeme.id, sonuc.iyzicoOdemeId],
           );
           if (g.rows.length === 0) return; // aynı anda başka bir geri çağrı işledi
-          const row = await talepSatiriGetir(db, odeme.request_id, { id: odeme.user_id, rol: "Customer" }, true);
-          if (row.status === "Quoted" && row.quote_id !== null) {
-            await teklifiOnayla(db, row, odeme.user_id, `Ödeme alındı: ${Number(odeme.amount).toLocaleString("tr-TR")} ₺ (iyzico).`);
-          }
+          await teklifiOnayla(db, row, odeme.user_id, `Ödeme alındı: ${Number(odeme.amount).toLocaleString("tr-TR")} ₺ (iyzico).`);
         });
       } else {
         await pool.query(

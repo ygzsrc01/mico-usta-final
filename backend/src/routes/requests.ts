@@ -265,6 +265,8 @@ router.post(
       await db.query(`UPDATE quotes SET status = 'Rejected', reject_reason = $2, decided_at = NOW() WHERE id = $1`, [row.quote_id, neden]);
       await db.query(`UPDATE service_requests SET cancellation_reason = $2 WHERE id = $1`, [id, neden ? `Teklif reddedildi: ${neden}` : "Teklif reddedildi."]);
       await db.query(`UPDATE appointment_change_requests SET status = 'Withdrawn', resolved_at = NOW() WHERE request_id = $1 AND status = 'Pending'`, [id]);
+      // Yarım kalmış (ödeme sayfası açılmış ama tamamlanmamış) ödemeler kapatılır.
+      await db.query(`UPDATE payments SET status = 'Failed', failure_reason = 'Teklif reddedildi', completed_at = NOW() WHERE request_id = $1 AND status = 'RequiresAction'`, [id]);
       await durumDegistir(db, id, row.status, "Cancelled", req.userId!, neden ? `Teklif reddedildi: ${neden}` : "Teklif reddedildi.");
 
       if (row.technician_id) {
