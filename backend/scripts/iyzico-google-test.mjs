@@ -80,7 +80,7 @@ async function main() {
   r = await dogrula(yeniUsta, "Admin");
   kontrol(r.durum === 403, "kayıtsız numara yönetici olarak giremez (403)");
   r = await dogrula(USTA.replace("+90", "0"), "Customer");
-  kontrol(r.durum === 403 && /Ustayım/.test(r.error?.message ?? ""), "usta numarası tekne sahibi olarak giremez (403)");
+  kontrol(r.durum === 403 && /Usta/.test(r.error?.message ?? ""), "usta numarası tekne sahibi olarak giremez (403)");
   r = await dogrula(USTA.replace("+90", "0"), "Technician");
   kontrol(r.success && r.data.user.role === "Technician" && r.data.user.approvalStatus === "Approved", "kayıtlı usta numarası usta olarak girer (onaylı)");
   r = await dogrula(yeniMusteri, "Customer");
@@ -90,7 +90,7 @@ async function main() {
 
   bolum("Usta başvurusu ve yönetici onayı");
   r = await dogrula(yeniUsta, "Technician");
-  kontrol(r.success && r.data.user.role === "Technician" && r.data.user.approvalStatus === "Pending", "yeni numara \"Ustayım\" ile onay bekleyen usta olarak açılır");
+  kontrol(r.success && r.data.user.role === "Technician" && r.data.user.approvalStatus === "Pending", "yeni numara \"Usta\" ile onay bekleyen usta olarak açılır");
   const aday = r.data;
   let d = await api("GET", "/api/users/me", aday.accessToken);
   kontrol(d.data?.approvalStatus === "Pending", "profilde başvuru durumu Pending görünür");

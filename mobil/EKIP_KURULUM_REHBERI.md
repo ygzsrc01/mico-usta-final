@@ -35,7 +35,7 @@ Notlar:
 - `copy` Windows içindir; Mac/Linux'ta `cp .env.example .env` yazın.
 - Windows PowerShell `npx` komutunu engellerse `npx.cmd` kullanın (yukarıdaki gibi).
 - Expo Go, projeyi açmak için ücretsiz bir Expo hesabı ister: expo.dev'de hesap açın, telefonda Expo Go'ya ve bilgisayarda `npx.cmd expo login --browser` ile giriş yapın.
-- Giriş ekranında önce rol seçilir: "Tekne sahibiyim" ya da "Ustayım" (altta küçük "Yönetici girişi"). Sonra telefon numarası girilir. Yeni numara "Ustayım" ile girerse onay bekleyen usta hesabı açılır: başvuru formunda deneyim yılı, uzmanlık alanları (hizmet kategorileri) ve özgeçmiş (CV) girilir; yönetici Yönetim → Ustalar ekranından onaylayınca iş atanmaya başlar. Otomatik atama önce o kategoride uzman ustayı seçer. Yönetici hesabı yeni açılmaz.
+- Giriş ekranında önce rol seçilir: "Tekne sahibi" ya da "Usta" (altta küçük "Yönetici girişi"). Sonra telefon numarası girilir. Yeni numara "Usta" ile girerse onay bekleyen usta hesabı açılır: başvuru formunda deneyim yılı, uzmanlık alanları (hizmet kategorileri) ve özgeçmiş (CV) girilir; yönetici Yönetim → Ustalar ekranından onaylayınca iş atanmaya başlar. Otomatik atama önce o kategoride uzman ustayı seçer. Yönetici hesabı yeni açılmaz.
 - Uygulama kendi backend'imize bağlanır (bu deponun `backend/` klasörü). Önce backend'i çalıştırın, sonra `.env` içindeki
   `EXPO_PUBLIC_API_URL` adresini kontrol edin. Test hesapları: `0500 000 00 01` müşteri, `0500 000 00 02` usta,
   `0500 000 00 03` yönetici. Sunum için gerçekçi veri: backend klasöründe `npm.cmd run demo:veri` (giriş numaraları

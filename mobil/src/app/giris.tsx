@@ -73,8 +73,8 @@ export default function Giris() {
       {rol === null ? (
         <>
           <Text style={styles.soluk}>Nasıl giriş yapmak istersiniz?</Text>
-          <Dugme yazi="Tekne sahibiyim" basildi={() => setRol("Customer")} />
-          <Dugme ikincil koyu yazi="Ustayım" basildi={() => setRol("Technician")} />
+          <Dugme yazi="Tekne sahibi" basildi={() => setRol("Customer")} />
+          <Dugme ikincil koyu yazi="Usta" basildi={() => setRol("Technician")} />
           <Text style={styles.yoneticiBag} onPress={() => setRol("Admin")} accessibilityRole="link">
             Yönetici girişi
           </Text>

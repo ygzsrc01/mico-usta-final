@@ -245,7 +245,7 @@ router.post("/otp/verify", async (req, res) => {
     const mevcutKullanici = await kullaniciyiTelefonlaBul(phone);
     let userResult = { rows: mevcutKullanici ? [mevcutKullanici] : [] } as { rows: any[] };
 
-    // Usta olmak isteyen yeni numara "Ustayım" ile girince onay bekleyen usta hesabı açılır (aşağıda); yalnız yönetici girişi kapalıdır.
+    // Usta olmak isteyen yeni numara "Usta" ile girince onay bekleyen usta hesabı açılır (aşağıda); yalnız yönetici girişi kapalıdır.
     if (beklenenRol === "Admin" && mevcutKullanici?.role !== "Admin") {
       return res.status(403).json({
         success: false,
@@ -262,10 +262,10 @@ router.post("/otp/verify", async (req, res) => {
         error: {
           message:
             mevcutKullanici.role === "Technician"
-              ? "Bu numara bir usta hesabı. Lütfen \"Ustayım\" girişini seçin."
+              ? "Bu numara bir usta hesabı. Lütfen \"Usta\" girişini seçin."
               : mevcutKullanici.role === "Admin"
                 ? "Bu numara bir yönetici hesabı. Lütfen yönetici girişini seçin."
-                : "Bu numara bir tekne sahibi hesabı. Lütfen \"Tekne sahibiyim\" girişini seçin.",
+                : "Bu numara bir tekne sahibi hesabı. Lütfen \"Tekne sahibi\" girişini seçin.",
         },
       });
     }

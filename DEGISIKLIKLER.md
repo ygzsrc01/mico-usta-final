@@ -42,9 +42,9 @@ demo karttır (iyzico yalnız hizmet teklifi ödemesinde).
 
 ## Rol seçimli giriş ve usta başvurusu (12.12.2026)
 
-- Giriş ekranı önce rol sorar: "Tekne sahibiyim" / "Ustayım" (küçük bağlantı: "Yönetici girişi"); seçimden "Geri" ile dönülür. Çevrimdışı önizleme düğmeleri kaldırıldı.
+- Giriş ekranı önce rol sorar: "Tekne sahibi" / "Usta" (küçük bağlantı: "Yönetici girişi"); seçimden "Geri" ile dönülür. Çevrimdışı önizleme düğmeleri kaldırıldı.
 - Sunucu `expectedRole` ile rolü doğrular: farklı roldeki numara girişi reddedilir (ör. usta numarası tekne sahibi olarak giremez).
-- Yeni numara "Ustayım" ile girerse `Pending` usta hesabı açılır; mobilde `usta-basvuru` ekranı: ad soyad, deneyim yılı, şehir, uzmanlık alanları (kategoriler), özgeçmiş (PDF/JPG/PNG, `TechnicianCv`). Başvuru yöneticiye bildirim gönderir.
+- Yeni numara "Usta" ile girerse `Pending` usta hesabı açılır; mobilde `usta-basvuru` ekranı: ad soyad, deneyim yılı, şehir, uzmanlık alanları (kategoriler), özgeçmiş (PDF/JPG/PNG, `TechnicianCv`). Başvuru yöneticiye bildirim gönderir.
 - Yönetici (Yönetim → Ustalar): başvuruyu, alanları ve CV'yi görür; onaylar ya da gerekçeyle reddeder. Reddedilen usta güncelleyip yeniden başvurur. Onaysız usta atama listelerinde ve otomatik atamada yer almaz.
 - Otomatik atama (`OTOMATIK_USTA_ATAMA=true`) önce talebin kategorisinde uzman, onaylı ustayı seçer; yoksa en az açık işi olanı.
 - Veritabanı: `sql/10_usta_basvuru.sql` (mevcut ustalar otomatik `Approved`). Test: `npm run test:odeme` 54/54.
