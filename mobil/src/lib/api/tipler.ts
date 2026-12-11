@@ -265,6 +265,7 @@ export type TalepOzeti = {
   code: string;
   status: TalepDurumu;
   serviceNameSnapshot: string;
+  categoryName?: string | null;
   boatId?: string | null;
   boatNameSnapshot: string | null;
   marinaNameSnapshot: string | null;
@@ -360,6 +361,7 @@ export type TakvimIsi = {
   code: string;
   status: TalepDurumu;
   serviceNameSnapshot: string;
+  categoryName?: string | null;
   boatNameSnapshot: string | null;
   marinaNameSnapshot: string | null;
   appointmentDate: string;
@@ -508,7 +510,15 @@ export type YoneticiPanel = {
 
 export type YoneticiTalebi = TalepOzeti & { customerName: string | null; technicianId: string | null; assignmentAccepted: boolean };
 
-export type YoneticiUsta = { id: string; fullName: string | null; phoneNumber: string | null; openJobCount: number };
+export type YoneticiUsta = {
+  id: string;
+  fullName: string | null;
+  phoneNumber: string | null;
+  openJobCount: number;
+  expertiseAreas: string[];
+  city: string | null;
+  experienceYears: number | null;
+};
 
 export type RandevuIstegi = {
   id: string;

@@ -24,7 +24,7 @@ export default function YoneticiIsDetayi() {
       <VeriDurumu yukleniyor={is.yukleniyor && !t} hata={is.hata} yenile={is.yenile} />
       {t ? (
         <>
-          {t.status === "Requested" ? <UstaAtama talepId={t.id} mevcut={t.assignedTechnicianName} yenile={is.yenile} /> : null}
+          {t.status === "Requested" ? <UstaAtama talepId={t.id} kategori={t.categoryName ?? null} mevcut={t.assignedTechnicianName} yenile={is.yenile} /> : null}
           <IsOzeti talep={t} />
         </>
       ) : null}
@@ -32,7 +32,9 @@ export default function YoneticiIsDetayi() {
   );
 }
 
-function UstaAtama({ talepId, mevcut, yenile }: { talepId: string; mevcut: string | null; yenile: () => void }) {
+const uzmanMi = (u: { expertiseAreas: string[] }, kategori: string | null) => !!kategori && u.expertiseAreas.includes(kategori);
+
+function UstaAtama({ talepId, kategori, mevcut, yenile }: { talepId: string; kategori: string | null; mevcut: string | null; yenile: () => void }) {
   const ustalar = useVeri(ustalariGetir);
   const [secili, setSecili] = useState<string | null>(null);
   const [yukleniyor, setYukleniyor] = useState(false);
@@ -59,11 +61,11 @@ function UstaAtama({ talepId, mevcut, yenile }: { talepId: string; mevcut: strin
     <View style={styles.kart}>
       <Text style={yazi.altBaslik}>{mevcut ? "Ustayı değiştir" : "Usta ata"}</Text>
       <Text style={yazi.soluk}>
-        {mevcut ? `Şu an: ${mevcut}. ` : ""}Teklif verilene kadar usta atanabilir ya da değiştirilebilir. Açık iş sayısı az olan önce gelir.
+        {mevcut ? `Şu an: ${mevcut}. ` : ""}Teklif verilene kadar usta atanabilir ya da değiştirilebilir. Talebin hizmet alanında uzman ustalar önce, sonra açık işi az olanlar gelir.
       </Text>
       <VeriDurumu yukleniyor={ustalar.yukleniyor && !ustalar.veri} hata={ustalar.hata} yenile={ustalar.yenile} />
       {[...(ustalar.veri ?? [])]
-        .sort((a, b) => a.openJobCount - b.openJobCount)
+        .sort((a, b) => Number(uzmanMi(b, kategori)) - Number(uzmanMi(a, kategori)) || a.openJobCount - b.openJobCount)
         .map((u) => (
           <Pressable
             key={u.id}
@@ -75,7 +77,12 @@ function UstaAtama({ talepId, mevcut, yenile }: { talepId: string; mevcut: strin
             <MaterialCommunityIcons name={secili === u.id ? "radiobox-marked" : "radiobox-blank"} size={20} color={renk.birincil} />
             <View style={{ flex: 1 }}>
               <Text style={yazi.govde}>{u.fullName ?? u.phoneNumber}</Text>
-              <Text style={yazi.soluk}>{u.openJobCount === 0 ? "Müsait" : `${u.openJobCount} açık iş`}</Text>
+              <Text style={yazi.soluk}>
+                {uzmanMi(u, kategori) ? "★ Uzman · " : ""}
+                {u.openJobCount === 0 ? "Müsait" : `${u.openJobCount} açık iş`}
+                {u.experienceYears !== null ? ` · ${u.experienceYears} yıl` : ""}
+              </Text>
+              {u.expertiseAreas.length ? <Text style={yazi.soluk} numberOfLines={1}>{u.expertiseAreas.join(", ")}</Text> : null}
             </View>
           </Pressable>
         ))}

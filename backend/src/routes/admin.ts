@@ -16,7 +16,7 @@ router.get(
   "/technicians",
   sar("USTA LİSTESİ", async (_req, res) => {
     const sonuc = await pool.query(
-      `SELECT u.id, u.full_name, u.phone,
+      `SELECT u.id, u.full_name, u.phone, u.expertise_areas, u.city, u.experience_years,
               COUNT(sr.id) FILTER (WHERE sr.status IN ('Requested','Quoted','Approved','Started'))::int AS acik_is
        FROM users u
        LEFT JOIN service_requests sr ON sr.technician_id = u.id
@@ -26,7 +26,15 @@ router.get(
     );
     return basari(
       res,
-      sonuc.rows.map((r) => ({ id: r.id, fullName: r.full_name, phoneNumber: r.phone, openJobCount: r.acik_is })),
+      sonuc.rows.map((r) => ({
+        id: r.id,
+        fullName: r.full_name,
+        phoneNumber: r.phone,
+        openJobCount: r.acik_is,
+        expertiseAreas: r.expertise_areas ?? [],
+        city: r.city,
+        experienceYears: r.experience_years,
+      })),
     );
   }),
 );

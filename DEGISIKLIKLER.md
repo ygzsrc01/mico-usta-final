@@ -49,3 +49,5 @@ demo karttır (iyzico yalnız hizmet teklifi ödemesinde).
 - Otomatik atama (`OTOMATIK_USTA_ATAMA=true`) önce talebin kategorisinde uzman, onaylı ustayı seçer; yoksa en az açık işi olanı.
 - Veritabanı: `sql/10_usta_basvuru.sql` (mevcut ustalar otomatik `Approved`). Test: `npm run test:odeme` 54/54.
 - Formu göndermeyen usta adayı hesapları 7 gün sonra otomatik silinir (`lib/ustaTemizlik.ts`, 6 saatte bir çalışır; açılışta da).
+- Demo ustalar: `cd backend && npm run demo:ustalar` 50 erkek, farklı isimli, onaylı usta ekler (1-3 uzmanlık alanı, deneyim, şehir). Her kategoride en az 4 usta vardır; tekrar çalıştırılabilir.
+- Yönetici "Usta ata" listesi talebin hizmet alanında uzman ustaları "★ Uzman" ile en üstte gösterir; otomatik atama da önce uzman ustayı seçer.

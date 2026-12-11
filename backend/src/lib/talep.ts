@@ -136,6 +136,7 @@ export function ozeteDonustur(row: any, kullanici: Kullanici) {
     code: talepKodu(row.id),
     status: row.status as TalepDurumu,
     serviceNameSnapshot: row.service_name || row.category_name || "Hizmet",
+    categoryName: row.category_name ?? null,
     boatId: row.boat_id || null,
     boatNameSnapshot: row.boat_name || null,
     marinaNameSnapshot: row.marina_name || null,

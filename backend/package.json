@@ -11,6 +11,7 @@
     "test:akis": "node scripts/uctan-uca-test.mjs",
     "start": "tsx src/app.ts",
     "demo:veri": "node scripts/demo-veri.mjs",
+    "demo:ustalar": "node scripts/usta-seed.mjs",
     "test:odeme": "node scripts/iyzico-google-test.mjs"
   },
   "keywords": [],
