@@ -16,7 +16,7 @@ belgelere geç. Bu belge diğerlerini tekrar etmez, yalnızca yol gösterir.
   - Akış: talep → usta ataması → teklif → iyzico kart ödemesi (test ortamı), demo kart ya da paket hakkı → iş (yapılan işler listesi) →
     tamamlama → tekne karnesi → değerlendirme. Abonelik (Miço Başlangıç/Standart/VIP), push bildirimi, PDF tekne raporu.
   - Mobil: 43 birim testi, `tsc` temiz. Backend: `npm run test:akis` ile 151 kontrol (push sahte sunucusuyla +3) ve
-    `npm run test:odeme` ile 54 kontrol (telefon kuralı, rol seçimli giriş, usta başvurusu/onayı, Google, iyzico). Sunum verisi: `npm run demo:veri`.
+    `npm run test:odeme` ile 84 kontrol (telefon kuralı, rol seçimli giriş, usta başvurusu/onayı, Google, iyzico). Sunum verisi: `npm run demo:veri`.
   - Giriş: yalnız 05XXXXXXXXX (11 hane) cep numarası kabul edilir; Google ile giriş geliştirme derlemesinde çalışır
     ([docs/DEV_BUILD.md](../docs/DEV_BUILD.md)). Kart ödemesi iyzico sandbox'ıyla (`ODEME_MODU`, bkz. backend README).
   - Web paneli (`http://BACKEND_ADRESI:3000/panel`) de çalışmaya devam ediyor; aynı işler artık mobilde de var.

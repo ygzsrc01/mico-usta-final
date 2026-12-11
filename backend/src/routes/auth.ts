@@ -57,7 +57,7 @@ function accessTokenOlustur(user: any) {
   };
 }
 
-async function oturumOlustur(user: any) {
+export async function oturumOlustur(user: any) {
   const access = accessTokenOlustur(user);
 
   const refreshToken = randomBytes(48).toString("hex");

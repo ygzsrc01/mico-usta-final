@@ -51,3 +51,11 @@ demo karttır (iyzico yalnız hizmet teklifi ödemesinde).
 - Formu göndermeyen usta adayı hesapları 7 gün sonra otomatik silinir (`lib/ustaTemizlik.ts`, 6 saatte bir çalışır; açılışta da).
 - Demo ustalar: `cd backend && npm run demo:ustalar` 50 erkek, farklı isimli, onaylı usta ekler (1-3 uzmanlık alanı, deneyim, şehir). Her kategoride en az 4 usta vardır; tekrar çalıştırılabilir.
 - Yönetici "Usta ata" listesi talebin hizmet alanında uzman ustaları "★ Uzman" ile en üstte gösterir; otomatik atama da önce uzman ustayı seçer.
+
+## Şifreli kayıt ve giriş (12.12.2026)
+
+- Kayıt: ad soyad, telefon, e-posta (isteğe bağlı), şifre tek formda; form `pending_registrations`'a yazılır, numara SMS koduyla doğrulanınca hesap açılır (`POST /api/auth/register` → `/register/verify`). Usta kaydı onay bekleyen hesap açar.
+- Giriş: `POST /api/auth/login` (telefon + şifre). Şifre bcrypt özetiyle saklanır; 5 yanlış denemede hesap 2 dakika kilitlenir, kalan süre giriş ekranında küçük yazıyla görünür.
+- Şifre kuralı: en az 8 karakter, en az bir harf ve bir rakam. "Şifremi unuttum": `POST /api/auth/password/reset` (SMS kodu + yeni şifre). Şifresi olmayan eski hesaplar (demo müşteri/usta/yönetici) da bu yolla şifre belirler.
+- Eski `/api/auth/otp/*` uçları (yalnız kodla giriş) test betikleri ve geriye uyumluluk için duruyor; mobil artık kullanmıyor. Canlıya çıkmadan önce kapatılabilir.
+- Veritabanı: `sql/11_sifre.sql`. Test: `npm run test:odeme` 84/84.

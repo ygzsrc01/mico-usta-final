@@ -102,6 +102,7 @@ export function ProfilEkrani({ ek }: { ek?: ReactNode } = {}) {
                 {rolAdi[profil.role] ?? profil.role}
                 {profil.phoneNumber ? ` · ${profil.phoneNumber}` : ""}
               </Text>
+              {profil.email ? <Text style={styles.ustAlt}>{profil.email}</Text> : null}
             </View>
           </View>
 

@@ -1,4 +1,4 @@
-// iyzico (gerçek kart akışı, sandbox), Google ile giriş ve telefon kuralı için uçtan uca test.
+// Telefon + şifre kaydı/girişi, şifre kilidi, usta başvurusu, iyzico (gerçek kart akışı, sandbox), Google ile giriş ve telefon kuralı için uçtan uca test.
 //
 // Kullanım (backend ayrı terminalde çalışırken; .env'de iyzico anahtarları ve ODEME_MODU=iyzico olmalı):
 //   API=http://localhost:3000 node scripts/iyzico-google-test.mjs
@@ -144,6 +144,76 @@ async function main() {
   kontrol(JSON.stringify(d.data ?? "").includes("Başvurunuz onaylandı"), "usta onay bildirimini alır");
   d = await api("GET", "/api/users/me/technician-application", musteriJetonu ?? "x");
   kontrol(d.durum === 403 || d.durum === 401, "başvuru ucu yalnız usta rolüne açık");
+
+  bolum("Şifreli kayıt ve giriş");
+  const kayitNo = rastgele();
+  const yeniKayit = { role: "Customer", fullName: "Deneme Kullanıcı", phone: kayitNo, email: `deneme${Date.now()}@ornek.com`, password: "Deneme123" };
+  d = await api("POST", "/api/auth/register", null, { ...yeniKayit, fullName: "Tek" });
+  kontrol(d.durum === 400, "ad soyad eksikse kayıt reddedilir");
+  d = await api("POST", "/api/auth/register", null, { ...yeniKayit, password: "kisa1" });
+  kontrol(d.durum === 400 && /8 karakter/.test(d.error?.message ?? ""), "kısa şifre reddedilir");
+  d = await api("POST", "/api/auth/register", null, { ...yeniKayit, password: "sadeceharfler" });
+  kontrol(d.durum === 400, "rakamsız şifre reddedilir");
+  d = await api("POST", "/api/auth/register", null, { ...yeniKayit, email: "gecersiz" });
+  kontrol(d.durum === 400, "geçersiz e-posta reddedilir");
+  d = await api("POST", "/api/auth/register", null, { ...yeniKayit, role: "Admin" });
+  kontrol(d.durum === 400, "yönetici olarak kayıt olunamaz");
+  d = await api("POST", "/api/auth/register", null, { ...yeniKayit, phone: MUSTERI.replace("+90", "0") });
+  kontrol(d.durum === 409, "kayıtlı numarayla yeniden kayıt olunamaz (409)");
+  d = await api("POST", "/api/auth/register", null, yeniKayit);
+  kontrol(d.success && !!d.data.devCode, "kayıt formu kabul edilir, SMS kodu gönderilir");
+  const kayitKodu = d.data.devCode;
+  d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: yeniKayit.password });
+  kontrol(d.durum === 401, "kod doğrulanmadan hesap açılmaz (giriş 401)");
+  d = await api("POST", "/api/auth/register/verify", null, { phone: kayitNo, code: kayitKodu === "000000" ? "111111" : "000000" });
+  kontrol(d.durum === 400, "yanlış kodla kayıt tamamlanmaz");
+  d = await api("POST", "/api/auth/register/verify", null, { phone: kayitNo, code: kayitKodu });
+  kontrol(d.durum === 201 && d.data.user.role === "Customer" && d.data.user.fullName === "Deneme Kullanıcı", "doğru kodla hesap açılır ve oturum verilir");
+  d = await api("GET", "/api/users/me", d.data.accessToken);
+  kontrol(d.data?.fullName === "Deneme Kullanıcı" && d.data.email === yeniKayit.email && d.data.phoneNumber === "+90" + kayitNo.slice(1), "profilde ad, e-posta ve telefon görünür");
+  d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: yeniKayit.password, expectedRole: "Customer" });
+  kontrol(d.success && d.data.user.role === "Customer", "telefon + şifre ile giriş yapılır");
+  d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: yeniKayit.password, expectedRole: "Technician" });
+  kontrol(d.durum === 403, "yanlış rol seçilirse giriş reddedilir");
+  d = await api("POST", "/api/auth/register", null, { ...yeniKayit, fullName: "Başka Kişi", email: yeniKayit.email, phone: rastgele() });
+  kontrol(d.durum === 409 && /e-posta/i.test(d.error?.message ?? ""), "aynı e-posta ikinci hesapta kullanılamaz");
+
+  bolum("Şifre kilidi (5 yanlış deneme → 2 dakika)");
+  for (let i = 1; i <= 4; i++) {
+    d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: "Yanlis123" });
+    kontrol(d.durum === 401 && d.error?.attemptsLeft === 5 - i, `${i}. yanlış deneme: ${5 - i} hak kaldı`);
+  }
+  d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: "Yanlis123" });
+  kontrol(d.durum === 429 && d.error?.retryAfterSeconds > 100 && d.error.retryAfterSeconds <= 120, "5. yanlış denemede hesap 2 dakika kilitlenir");
+  d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: yeniKayit.password });
+  kontrol(d.durum === 429, "kilitliyken doğru şifre de kabul edilmez");
+  d = await api("POST", "/api/auth/login", null, { phone: MUSTERI.replace("+90", "0"), password: "Yanlis123" });
+  kontrol(d.durum !== 429, "kilit yalnız o hesabı etkiler");
+
+  bolum("Şifremi unuttum ve şifresiz eski hesaplar");
+  d = await api("POST", "/api/auth/login", null, { phone: YONETICI.replace("+90", "0"), password: "Herhangi123" });
+  kontrol(d.durum === 409 && d.error?.code === "NO_PASSWORD", "şifresiz eski hesap için \"şifre belirleyin\" yanıtı döner");
+  const kodSifre = await kodAl(kayitNo);
+  d = await api("POST", "/api/auth/password/reset", null, { phone: kayitNo, code: kodSifre, newPassword: "kisa" });
+  kontrol(d.durum === 400, "zayıf yeni şifre reddedilir");
+  const kodSifre2 = await kodAl(kayitNo);
+  d = await api("POST", "/api/auth/password/reset", null, { phone: kayitNo, code: kodSifre2, newPassword: "YeniSifre456" });
+  kontrol(d.success && d.data.user.role === "Customer", "SMS koduyla yeni şifre belirlenir (kilit de kalkar)");
+  d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: "YeniSifre456" });
+  kontrol(d.success, "yeni şifreyle giriş yapılır");
+  d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: yeniKayit.password });
+  kontrol(d.durum === 401, "eski şifre artık geçmez");
+  d = await api("POST", "/api/auth/password/reset", null, { phone: rastgele(), code: "123456", newPassword: "YeniSifre456" });
+  kontrol(d.durum === 404, "kayıtsız numara için şifre sıfırlanamaz");
+
+  bolum("Usta kaydı (şifreli)");
+  const ustaKayit = rastgele();
+  d = await api("POST", "/api/auth/register", null, { role: "Technician", fullName: "Kerem Deniz", phone: ustaKayit, email: "", password: "UstaSifre789" });
+  kontrol(d.success, "usta kaydı e-postasız da kabul edilir");
+  d = await api("POST", "/api/auth/register/verify", null, { phone: ustaKayit, code: d.data.devCode });
+  kontrol(d.durum === 201 && d.data.user.role === "Technician" && d.data.user.approvalStatus === "Pending", "usta hesabı onay bekleyen olarak açılır");
+  d = await api("POST", "/api/auth/login", null, { phone: ustaKayit, password: "UstaSifre789", expectedRole: "Technician" });
+  kontrol(d.success && d.data.user.approvalStatus === "Pending", "usta şifreyle girer (başvuru formu onay bekler)");
 
   bolum("Google ile giriş");
   r = await api("POST", "/api/auth/google", null, {});

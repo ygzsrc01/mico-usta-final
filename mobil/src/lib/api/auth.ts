@@ -21,3 +21,13 @@ export const tokenYenile = (refreshToken: string) =>
 
 export const oturumuKapat = (refreshToken: string) =>
   istek<null>("/api/auth/logout", govde({ refreshToken }), true);
+
+export type KayitBilgisi = { role: "Customer" | "Technician"; fullName: string; phone: string; email: string; password: string };
+
+// Kayıt: form kaydedilir ve numaraya SMS kodu gider; hesap kod doğrulanınca açılır.
+export const kayitOl = (b: KayitBilgisi) => istek<OtpSonucu>("/api/auth/register", govde(b), true);
+export const kayitDogrula = (phone: string, code: string) => istek<Tokenlar>("/api/auth/register/verify", govde({ phone, code }), true);
+export const sifreyleGiris = (phone: string, password: string, expectedRole?: GirisRolu) =>
+  istek<Tokenlar>("/api/auth/login", govde({ phone, password, expectedRole }), true);
+export const sifreSifirla = (phone: string, code: string, newPassword: string) =>
+  istek<Tokenlar>("/api/auth/password/reset", govde({ phone, code, newPassword }), true);

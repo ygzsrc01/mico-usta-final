@@ -5,11 +5,12 @@ import { jetonYonetici } from "./jetonYonetici";
 type Zarf<T> = {
   success: boolean;
   data: T | null;
-  error: { message: string } | null;
+  error: { message: string; retryAfterSeconds?: number; attemptsLeft?: number; code?: string } | null;
 };
 
 export class ApiHatasi extends Error {
-  constructor(mesaj: string, public durum: number) {
+  // ek: sunucunun gönderdiği ayrıntılar (ör. şifre kilidinde kalan saniye).
+  constructor(mesaj: string, public durum: number, public ek: { retryAfterSeconds?: number; attemptsLeft?: number; code?: string } = {}) {
     super(mesaj);
   }
 }
@@ -97,7 +98,8 @@ export async function istek<T>(
   if (!yanit.ok || !govde?.success) {
     throw new ApiHatasi(
       govde?.error?.message ?? durumMesaji(yanit.status),
-      yanit.status
+      yanit.status,
+      { retryAfterSeconds: govde?.error?.retryAfterSeconds, attemptsLeft: govde?.error?.attemptsLeft, code: govde?.error?.code }
     );
   }
 
