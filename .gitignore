@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+dist/
+web-build/
+.expo/
+coverage/
+*.log
+.DS_Store
+uploads/
+.claude/

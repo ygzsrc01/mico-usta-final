@@ -1,0 +1,41 @@
+# Birleştirme (Aralık 2026)
+
+Projenin iki ayrı çizgisi tek depoda birleştirildi:
+
+- **Taylan Polat Bulut sürümü** (`T4ylanS3C/micousta-backend`, `T4ylanS3C/mico-mobil-app`), Merve'nin ilk yüklediği kod
+  üzerine kurulu: 48 mobil ekran, abonelik, yönetici mobili, puanlama, PDF rapor, push, demo verisi, belgeler.
+  **Taban olarak bu alındı**; çünkü kapsamı daha geniş.
+- **Yağız Sarıca sürümü** (`ygzsrc01/MicoUstaMobile`, `ygzsrc01/mico-usta-node-backend`): gerçek iyzico, Google ile giriş,
+  11 haneli telefon kuralı, korumalı rotalar, 70 hizmetlik katalog. **Bunlar tabana taşındı.**
+
+`backend/DEGISIKLIKLER.md` ve `mobil/DEGISIKLIKLER.md`, Taylan'ın kendi değişiklik günlüğüdür (birleştirmeden önceki hâl).
+
+## Taban sürümde olup Yağız sürümünde olmayanlar (aynen korundu)
+Abonelik paketleri ve paket hakkı, yönetici mobil ekranları (gösterge paneli, servis emirleri, müşteriler, sistem yönetimi,
+otomatik raporlar), usta puanı/profili/atanmış tekneler, müşteri değerlendirmesi, "yapılan işler" listesi, 5 adımlı iş
+akışı, teknik kimlikli karne ve PDF rapor, Expo Push, demo kart ödemesi (3D Secure), KVKK ekranı, web desteği, Docker,
+demo veri betiği, `uctan-uca-test.mjs` ve 22 senaryolu web testi, belgeler.
+
+## Yağız sürümünden taşınanlar
+
+| Konu | Backend | Mobil |
+|---|---|---|
+| Gerçek kart ödemesi (iyzico Ödeme Formu, sandbox) | `src/lib/iyzico.ts`, `src/routes/iyzico.ts`, `sql/08_*.sql`; `ODEME_MODU=iyzico` | `is/[id].tsx` iyzico sayfasını açar, `lib/api/odeme.ts` |
+| Google ile giriş | `src/lib/google.ts`, `POST /api/auth/google`, `users.google_sub` | `components/GoogleGirisi.tsx`, `lib/api/auth.ts`, `eas.json` (geliştirme derlemesi) |
+| Telefon: yalnız 05XXXXXXXXX (11 hane) | `cepTelefonuDuzenle` (`lib/telefon.ts`), tek biçimde (`+905…`) saklama | `lib/telefon.ts` + test, giriş ekranında canlı uyarı, kod 6 hane |
+| Geri kaydırınca girişe dönmeme | – | `_layout.tsx` `Stack.Protected` |
+| 70 hizmetlik katalog | `sql/09_hizmet_katalogu.sql` (eski 6 örnek kategori pasife alınır, paket hakları yeni kategorilere taşınır) | – |
+| Geliştirme derlemesi rehberi, tez taslağı | – | `docs/DEV_BUILD.md`, `docs/tez/YAGIZ_TEZ_TASLAGI.md` |
+| Testler | `scripts/iyzico-google-test.mjs` (`npm run test:odeme`) | `lib/telefon.test.ts` |
+
+## Ödeme modu
+`ODEME_MODU` boşsa iyzico anahtarları (`IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `PUBLIC_URL`) varsa **iyzico**, yoksa **demo**.
+`kapali`: ödemesiz onay. Uygulama modu `GET /api/pricing` → `paymentMode` ile öğrenir. Abonelik başvurusu her iki modda da
+demo karttır (iyzico yalnız hizmet teklifi ödemesinde).
+
+## Bilinen noktalar
+- Taylan'ın 154 kontrolünden 3'ü sahte push sunucusu ister (`PUSH_SAHTE`); burada sunucusuz 151 koşuldu.
+- İyzico'da başarılı ödemenin geri çağrısı (gerçek sandbox kartı ile) bu birleşik sürümde telefonda denenmedi; ödemenin
+  başlatılması, ödenmemiş geri çağrı ve açık yönlendirme koruması testlerle doğrulandı.
+- Google ile giriş gerçek bir Google hesabıyla bu sürümde denenmedi.
+- Dosyalar LF satır sonuna çevrildi (`.gitattributes`); bu yüzden bazı dosyalar Taylan'ın deposuna göre tamamen değişmiş görünür.

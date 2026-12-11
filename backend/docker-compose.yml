@@ -1,0 +1,40 @@
+# Backend + PostgreSQL'i tek komutla ayağa kaldırır:
+#   docker compose up --build -d
+# İlk açılışta sql/ klasöründeki dosyalar (01 → 04) sırayla çalışır ve veritabanı hazır olur.
+# Ayarlar .env dosyasından okunur (DB_HOST burada otomatik olarak "db" yapılır).
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-mico_usta}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD .env dosyasında tanımlı olmalı}
+    volumes:
+      - db-veri:/var/lib/postgresql
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-mico_usta}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - yuklemeler:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-veri:
+  yuklemeler:
