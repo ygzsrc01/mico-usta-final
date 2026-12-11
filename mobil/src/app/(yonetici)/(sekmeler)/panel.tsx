@@ -80,7 +80,7 @@ export default function YoneticiPaneli() {
             <Gosterge etiket="Aktif ustalar" deger={String(p.technicianCount)} />
             <Gosterge etiket="Bu yıl tamamlanan" deger={String(p.completedThisYear)} renkKodu={renk.basari} />
             <View style={[styles.gosterge, styles.genis]}>
-              <Text style={styles.gostergeEtiket}>BU AY GELİR (DEMO ÖDEMELER)</Text>
+              <Text style={styles.gostergeEtiket}>BU AY TAHSİLAT (ÖDEMELER)</Text>
               <Text style={[styles.gostergeDeger, { color: renk.birincil }]}>{paraYaz(p.revenueThisMonth)}</Text>
               {p.revenueChangePercent !== null ? (
                 <Text style={{ color: p.revenueChangePercent >= 0 ? renk.basari : renk.hata, fontSize: 12, fontWeight: "600" }}>
