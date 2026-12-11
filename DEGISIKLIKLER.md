@@ -48,3 +48,4 @@ demo karttır (iyzico yalnız hizmet teklifi ödemesinde).
 - Yönetici (Yönetim → Ustalar): başvuruyu, alanları ve CV'yi görür; onaylar ya da gerekçeyle reddeder. Reddedilen usta güncelleyip yeniden başvurur. Onaysız usta atama listelerinde ve otomatik atamada yer almaz.
 - Otomatik atama (`OTOMATIK_USTA_ATAMA=true`) önce talebin kategorisinde uzman, onaylı ustayı seçer; yoksa en az açık işi olanı.
 - Veritabanı: `sql/10_usta_basvuru.sql` (mevcut ustalar otomatik `Approved`). Test: `npm run test:odeme` 54/54.
+- Formu göndermeyen usta adayı hesapları 7 gün sonra otomatik silinir (`lib/ustaTemizlik.ts`, 6 saatte bir çalışır; açılışta da).

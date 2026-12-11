@@ -23,6 +23,7 @@ import subscriptionsRoutes from "./routes/subscriptions.js";
 import yonetimRoutes from "./routes/yonetim.js";
 import ustaProfiliRoutes from "./routes/ustaProfili.js";
 import { gidenKutusunuBaslat } from "./lib/gidenKutusu.js";
+import { ustaTemizliginiBaslat } from "./lib/ustaTemizlik.js";
 console.log("BOATS ROUTES DOSYASI YÜKLENDİ");
 
 const app = express();
@@ -140,4 +141,5 @@ app.use("/api", boatyardsRoutes);
 app.listen(PORT, () => {
   console.log(`Backend http://localhost:${PORT} adresinde çalışıyor`);
   gidenKutusunuBaslat(); // push ve olay SMS'leri
+  ustaTemizliginiBaslat(); // formu göndermeyen usta adaylarını 7 gün sonra siler
 });
