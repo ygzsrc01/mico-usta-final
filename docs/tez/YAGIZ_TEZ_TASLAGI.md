@@ -1,8 +1,7 @@
 # Miço Usta Mobil Uygulaması — Tez Taslağı (Yağız Sarıca bölümleri)
 
-> Not: Bu taslak, Aralık 2026 birleştirmesinden ÖNCE yazılan (Yağız Sarıca'nın) sürüme göredir. Birleştirilmiş uygulama
-> (Taylan Polat Bulut'un abonelik, yönetici mobili, puanlama, PDF rapor ve test kapsamıyla birlikte) için sayılar ve özellik
-> tabloları gözden geçirilmeli; bkz. [../../DEGISIKLIKLER.md](../../DEGISIKLIKLER.md).
+> Not (12.12.2026): Taslak, birleştirilmiş son sürüme (`ygzsrc01/mico-usta-final`: Yağız'ın ve Taylan'ın çalışmaları tek depoda)
+> göre güncellenmiştir. Sayılar bu sürümde ölçülmüştür; neyin kimden geldiği için bkz. [../../DEGISIKLIKLER.md](../../DEGISIKLIKLER.md).
 
 > Taslaktır. `[…]` ile işaretli yerler henüz ölçülmemiş ya da ekipten alınacak bilgilerdir; doldurulmadan sonuç gibi
 > yazılmamalıdır. Üniversitenin tez şablonuna aktarılırken başlık numaraları ve biçim uyarlanır.
@@ -15,9 +14,9 @@ Bu proje, micousta.com’da sunulan tekne bakım ve teknik servis hizmetini mobi
 ve operasyon ekibini tek bir akışta buluşturmayı amaçlar.
 
 ### 1.2 Kapsam
-Sistem, React Native (Expo) mobil istemci ile Node.js/Express/PostgreSQL backend’inden oluşur. Mobilde iki rol
-desteklenir: **tekne sahibi (Customer)** ve **usta (Technician)**. Yönetici (Admin) işlemleri (usta atama, randevu
-kararı) basit bir web panelinden yapılır.
+Sistem, React Native (Expo) mobil istemci ile Node.js/Express/PostgreSQL backend’inden oluşur. Mobilde üç rol
+desteklenir: **tekne sahibi (Customer)**, **usta (Technician)** ve **yönetici (Admin, operasyon)**. Yönetici işlemleri
+(usta atama ve onayı, hizmet/paket/usta yönetimi, raporlar) hem mobil ekranlardan hem web panelinden yapılabilir.
 
 > Not: Proje başlangıçta ayrı bir ekibin .NET API’sine bağlanacak şekilde planlanmıştı; ekip bu bağımlılıktan ayrılıp
 > Node.js tabanlı kendi backend’ini geliştirdi (ön sunumdaki “Node.js REST API” hedefine uygun). OPS ve CRM rolleri kapsam dışıdır.
@@ -26,16 +25,19 @@ kararı) basit bir web panelinden yapılır.
 
 | Gereksinim | Durum | Not |
 |---|---|---|
-| Rol bazlı giriş ve yetkilendirme | Tamamlandı | Telefon + SMS kodu ve Google ile giriş; müşteri ve usta ayrı akış |
+| Rol bazlı kayıt, giriş ve yetkilendirme | Tamamlandı | Rol seçimi (tekne sahibi / usta / yönetici); SMS doğrulamalı kayıt, telefon + şifre ile giriş, 5 yanlışta 2 dk kilit, "şifremi unuttum"; Google ile giriş (Android derlemesi) |
+| Usta başvurusu ve onayı | Tamamlandı | Usta adayı deneyim, uzmanlık alanları ve CV girer; yönetici onaylar/reddeder; onaysız usta iş almaz |
+| Uzmanlığa göre usta yönlendirme | Tamamlandı | Yönetici atamada uzman ustalar öne çıkar; otomatik atama önce kategoride uzman ustayı seçer |
+| Yönetici mobil ekranları | Tamamlandı | Panel, servis emirleri, müşteriler, hizmet/paket/usta yönetimi, raporlar; telefonda kısmen, web'de tam denendi |
 | Tekne karnesi (tekne, motor saati, bakım, gider) | Tamamlandı | Servis kayıtları ve giderler elle de eklenebilir |
 | Hizmet talebi ve paket yönetimi | Kısmen | Talep tamam; abonelik başvurusu web’de |
 | Keşif → teklif → onay → hizmet → rapor akışı | Tamamlandı | Teklif onayı ödemesiz ya da iyzico kart ödemesiyle (test ortamı) yapılır; canlı doğrulama [sonuç] |
 | Usta görevleri, servis formu, fotoğraflı rapor | Tamamlandı | Canlıda usta senaryosu denenecek [sonuç] |
-| Bildirim altyapısı | Kısmen | Bildirim kutusu ve tercihler var; cihaz push’u için backend ucu yok |
+| Bildirim altyapısı | Tamamlandı | Bildirim kutusu, tercihler ve cihaz push'u (Expo); Expo Go sınırı nedeniyle push telefonda denenmedi |
 | İki aşamalı ödeme (keşif ve hizmet bedeli) | Kısmen | Keşif ücretsizdir; hizmet bedeli (teklif) iyzico Checkout Form ile test ortamında ödenir. Canlı iyzico hesabı kapsam dışı |
 | Yapay zekâ destekli tanı asistanı | Kısmen | Backend’in kategori öneri ucu kullanıldı; arıza analizi değil |
 
-Canlı mesajlaşma ve push bildirim backend’de karşılığı olmadığı için kapsam dışı bırakılmıştır.
+Canlı mesajlaşma kapsam dışıdır.
 
 ## 3. Sistem mimarisi
 
@@ -61,6 +63,7 @@ veritabanı (PostgreSQL). İstemci yalnızca HTTPS üzerinden API ile konuşur; 
 | expo-image-picker, expo-image-manipulator | Backend’in istediği görsel küçültme ve EXIF temizliği istemcide yapılır |
 | react-native-maps, expo-location | Marina haritası ve “bana yakın” sıralaması |
 | expo-auth-session, expo-crypto, expo-dev-client | Google ile giriş; Google’ın yerel istemci kimliği Expo Go’da kullanılamadığından geliştirme derlemesi (EAS) gerekir |
+| expo-document-picker | Usta başvurusunda özgeçmiş (PDF/JPG/PNG) seçimi |
 | expo-web-browser | iyzico ödeme sayfasının uygulama içi tarayıcıda açılması ve uygulamaya dönüş |
 
 ## 4. Backend entegrasyonu
@@ -71,9 +74,17 @@ döner, başarısızsa sunucunun Türkçe hata mesajıyla bir `ApiHatasi` fırla
 ilgilenir.
 
 ### 4.2 Kimlik doğrulama
-Sistemde şifre yoktur. Akış: telefon numarası → SMS ile tek kullanımlık kod → doğrulama → erişim ve yenileme
-token’ları. Giriş yanıtındaki rol, kullanıcıyı müşteri ya da usta akışına yönlendirir; yönetici hesapları mobilde
-reddedilir ve sunucudaki oturum hemen kapatılır.
+Hesap **telefon numarası + şifre** ile kullanılır. Giriş ekranı önce rolü sorar (tekne sahibi, usta, yönetici); sunucu seçilen rolü
+hesapla doğrular. **Kayıt:** ad soyad, telefon, e-posta (isteğe bağlı) ve şifre tek formda girilir; form
+`pending_registrations` tablosuna yazılır ve numaraya SMS kodu gönderilir. Kod doğrulanınca hesap açılır ve oturum başlar,
+böylece bir numara yalnız sahibi tarafından kaydedilebilir. **Giriş:** telefon + şifre; şifre bcrypt özetiyle saklanır,
+5 yanlış denemede hesap 2 dakika kilitlenir ve kalan süre ekranda gösterilir. **Şifremi unuttum:** SMS koduyla yeni şifre
+belirlenir (şifresi olmayan eski hesaplar da böyle şifre alır); profilden şifre değiştirilebilir. Şifre en az 8 karakter,
+bir harf ve bir rakam içermelidir. Giriş sonrası erişim/yenileme token'ları (JWT) verilir ve rol, kullanıcıyı ilgili akışa yönlendirir.
+Yalnız kodla giriş ucu (`/api/auth/otp/verify`) varsayılan olarak kapalıdır (yalnız otomatik testler için bir ortam ayarıyla açılır).
+**Usta kaydı:** "Usta" olarak kayıt olan hesap *onay bekliyor* durumunda açılır; usta başvuru formunu (deneyim yılı,
+uzmanlık alanları = hizmet kategorileri, özgeçmiş) doldurur, yönetici onaylayınca iş atanabilir. Formu hiç göndermeyen
+adaylar 7 gün sonra otomatik silinir.
 
 ### 4.3 Token yönetimi
 - **Yenileme token’ı** telefonun şifreli deposunda tutulur; **erişim token’ı** (ömrü 15 dakika) yalnızca bellekte durur.
@@ -86,8 +97,10 @@ reddedilir ve sunucudaki oturum hemen kapatılır.
 ### 4.4 Entegre edilen uç noktalar
 | Alan | Uçlar |
 |---|---|
-| Giriş | `POST /api/auth/otp/request`, `otp/verify`, `google`, `refresh`, `logout` |
-| Ödeme | `POST /api/requests/{id}/quote/accept` (ödemesiz), `POST /api/requests/{id}/payment` (iyzico ödeme sayfası başlatır), `/api/payments/iyzico/callback` (geri çağrı) |
+| Kayıt / giriş | `POST /api/auth/register`, `register/verify`, `login`, `password/reset`, `otp/request`, `google`, `refresh`, `logout`; `POST /api/users/me/password` |
+| Usta başvurusu | `GET/POST /api/users/me/technician-application`, `POST /api/admin/technicians/{id}/approval` |
+| Yönetim | `/api/admin/...`: gösterge paneli, servis emirleri, müşteriler, hizmet/paket/usta yönetimi, raporlar |
+| Ödeme | `POST /api/requests/{id}/payment/iyzico` (iyzico ödeme sayfası başlatır), `/api/payments/iyzico/callback` (geri çağrı); ödeme modu `ODEME_MODU` ile (iyzico / demo / kapalı) |
 | Katalog | `GET /api/categories`, `/api/services`, `/api/pricing`, `/api/subscription-plans`, `/api/marinas` |
 | Tekne | `GET/POST/PUT/DELETE /api/boats`, motor saati, servis kayıtları, giderler |
 | Talep | `POST/GET /api/requests`, `/calendar`, geri çekme, randevu değişikliği, teklif reddi |
@@ -133,13 +146,17 @@ mobil ekranın telefonda baştan sona denemesi [sonuç].
 
 ## 5. Gerçekleştirilen özellikler
 
-**Tekne sahibi:** hizmet kataloğu (70 hizmet, 8 kategori; arama ve süzme), hizmet detayı, abonelik paketleri, tekne
+**Tekne sahibi:** hizmet kataloğu (70 hizmet, 10 kategori; arama ve süzme), hizmet detayı, abonelik paketleri, tekne
 ekleme/düzenleme/silme ve fotoğraf, tekne karnesi (motor saati, servis geçmişi, giderler), keşif talebi (tekne, marina,
 gün, açıklama, fotoğraf), İşlerim ve iş detayı (fotoğraflı süreç), talebi geri çekme, teklif reddi, randevu değişikliği
 isteme, takvim, marinalar (liste, harita, bana yakın), “sorunu tarif edin” (yapay zekâ kategori önerisi), profil ve
 bildirim tercihleri, bildirim kutusu.
 
-**Usta:** atanan işler ve takvim; iş detayında atama kabul/red, keşif sonrası fiyat teklifi (fotoğraflı), işi başlatma,
+**Yönetici:** gösterge paneli (tekne, müşteri, usta, tahsilat, servis durumu), servis emirleri (süzme, yeni emir, usta ata/değiştir;
+uzman ustalar öne çıkar), müşteri ve tekne listesi, hizmet/paket/usta yönetimi (ekle, düzenle, pasife al), usta başvurularını
+onaylama/reddetme, otomatik raporlar (aylık operasyon, bakım önceliği, müşteri segmenti, gelir tahmini).
+
+**Usta:** kayıt ve başvuru, onaydan sonra atanan işler ve takvim; iş detayında atama kabul/red, keşif sonrası fiyat teklifi (fotoğraflı), işi başlatma,
 ilerleme notu ve fotoğraf ekleme, işi tamamlama (servis raporu: özet, parçalar, öneriler, motor saati).
 
 ## 6. Karşılaşılan sorunlar ve çözümler
@@ -155,28 +172,44 @@ ilerleme notu ve fotoğraf ekleme, işi tamamlama (servis raporu: özet, parçal
 | Ekibin veritabanı şeması ile bizim şema farklı (Admin rol kısıtı, abonelik planı sütunları) | Şema idempotent yazıldı (`IF NOT EXISTS`); Merve’nin `pg_dump` çıktısı üzerine uygulanıp 21 backend testi geçirildi |
 | Expo Go’nun SDK 58’e güncellenmesiyle proje açılmaz oldu | Proje SDK 58’e yükseltildi |
 | Düzenlemede tekne fotoğrafının silinme riski (PUT tüm alanları ister) | Mevcut fotoğraf kimliği korunarak gönderilir |
-| Denemelerin canlı veritabanına gerçek kayıt yazması | Çevrimdışı önizleme modu, talep geri çekme ve silme eylemleri; test hesabı talebi |
+| Denemelerin canlı veritabanına gerçek kayıt yazması | Talep geri çekme ve silme eylemleri; ayrı geliştirme veritabanı ve demo veri betikleri |
+| İki ayrı depo (Yağız / Taylan) aynı özelliği farklı yazmıştı | Taylan'ın sürümü taban alınıp eksikler eklenerek tek depoda birleştirildi; her iki tarafın testleri korundu |
+| Telefon numarası serbest biçimdeydi | Yalnız 05XXXXXXXXX (11 hane) kabul edilir; sunucuda +90 biçimine çevrilir |
+| Usta olmak isteyen herkes hesap açabilirdi (yetkisiz iş riski) | Usta hesabı onay bekler; onaysız usta atama listesinde ve otomatik atamada yer almaz |
+| Yalnız kodla giriş şifreyi atlayarak hesap açtırabiliyordu | Uç varsayılan kapatıldı (410); yalnız otomatik testlerde açılır |
+| Yönetici "usta ekle/düzenle" başvuru alanları eklenince 500 verdi (SQL GROUP BY) | Uçtan uca test yakaladı; sorgu düzeltildi |
+| Onay bekleyen usta uygulamada sonsuz gezinme döngüsüne girdi | Açılış yönlendirmesi başvuru ekranını tanıyacak şekilde düzeltildi |
+| Teklif reddedilince açık kalan ödeme kaydı, sonradan ödenirse onaysız kalabilirdi | Red anında bekleyen ödeme kapatılır; geç ödeme geri çağrıda iade notuyla işaretlenir |
 
 ## 7. Test ve doğrulama
 
-### 7.1 Birim testleri
-`jest` ile 37 birim testi yazılmıştır (`npm test`): Türkçe arama normalleştirme, tarih ve para biçimleme, mesafe
-hesabı, durum etiketlerinin eksiksizliği ve API istemcisinin çekirdek davranışı (zarf açma, hata çevirme, token ekleme,
-`401`’de yenileyip tekrar deneme, eşzamanlı yenilemelerin birleşmesi). Son çalıştırma: 37/37 geçti.
+### 7.1 Otomatik testler (12.12.2026)
+| Test | Kapsam | Sonuç |
+|---|---|---|
+| Mobil birim testleri (`jest`, `npm test`) | Türkçe arama, tarih/para biçimi, mesafe, durum etiketleri, telefon kuralı, API istemcisi (zarf açma, hata çevirme, 401'de yenileme, eşzamanlı yenilemenin birleşmesi) | 43/43 geçti |
+| Backend uçtan uca (`npm run test:akis`, demo modu, temiz veritabanı) | Giriş, tekne, talep, atama, teklif, onay, iş, rapor, değerlendirme, abonelik, yönetim, raporlar | 151/151 geçti |
+| Backend kayıt/ödeme (`npm run test:odeme`) | Telefon kuralı, rol seçimli giriş, şifreli kayıt ve giriş, 5 yanlışta kilit, şifre sıfırlama/değiştirme, usta başvurusu ve onayı (CV yükleme dahil), Google (sahte jeton), iyzico sandbox (sayfa açılışı, ödenmemiş geri çağrı, açık yönlendirme koruması) | 90/90 geçti |
 
-### 7.2 Uçtan uca senaryolar
-`TEST_SENARYOLARI.md` içinde 22 senaryo tanımlıdır. Canlıda elle doğrulananlar: giriş, tekne ekleme (fotoğraflı),
-fotoğraf yükleme, keşif talebi oluşturma, İşlerim, profil, bildirim ekranı. Usta akışı ve teklif sonrası adımlar için
-test hesabı ve atanmış iş bekleniyor. [Senaryo sonuç tablosu ve tarihler doldurulacak]
+Sayılar tek kayıt altında: toplam 284 otomatik kontrol. TypeScript derlemesi (mobil ve backend) hatasızdır.
+
+### 7.2 Telefonda elle uçtan uca senaryo
+iPhone 15 Pro üzerinde Expo Go ile, kendi backend'ine bağlı olarak şu akış baştan sona denenmiştir (12.12.2026): tekne sahibi olarak
+talep açma → yönetici/usta ataması ve kabulü → usta teklifi → teklif onayı ve **iyzico sandbox kart ödemesi (3D Secure dahil)** →
+ustanın işi başlatması ve yapılan iş maddeleri → tamamlama raporu (motor saati, parçalar) → tekne karnesinde servis kaydı ve gider →
+tekne sahibinin 5 yıldız değerlendirmesi ve ustaya bildirim. Ödeme veritabanında `Succeeded` (iyzico ödeme kimliğiyle)
+doğrulanmıştır. Ayrıca telefon 11 hane kuralı, giriş sonrası geri kaydırmayla giriş ekranına dönülememesi ve usta başvuru
+akışı denenmiştir. Yönetici ekranları web'de (Expo web) gerçek verilerle gezilmiş, telefonda kısmen denenmiştir.
+Denenmeyenler: Android, gerçek Google hesabıyla giriş, push bildirimi, PDF rapor, SMS (sağlayıcı yok).
+[Senaryo tarihleri ve ayrıntılı sonuç tablosu ekip testinden sonra eklenecek]
 
 ### 7.3 Başarı kriterleri
 | # | Kriter | Durum |
 |---|---|---|
-| 1 | Rol bazlı giriş: roller doğru ekrana yönlenir | 2 rol (müşteri, usta) uygulandı; test [sonuç] |
-| 2 | Tekne karnesi: bilgi, motor saati, bakım, gider | Uygulandı; canlı doğrulama [sonuç] |
-| 3 | Uçtan uca akış ≥ 20 senaryoda hatasız | Backend’de 21 otomatik senaryo geçti (iyzico ve Google sahte/sandbox ile dahil); mobil elle doğrulama [sonuç] |
+| 1 | Rol bazlı giriş: roller doğru ekrana yönlenir | 3 rol (müşteri, usta, yönetici) uygulandı; rol uyuşmazlığı reddedilir (otomatik test) ve telefonda denendi |
+| 2 | Tekne karnesi: bilgi, motor saati, bakım, gider | Uygulandı; telefonda iş sonrası servis kaydı ve giderin karneye düştüğü doğrulandı |
+| 3 | Uçtan uca akış ≥ 20 senaryoda hatasız | Backend'de 151 + 90 otomatik kontrol geçti; telefonda talepten değerlendirmeye tam akış elle denendi |
 | 4 | Usta saha kaydı 5 sn içinde müşteride görünür | [Ölçülecek] |
-| 5 | İki aşamalı ödeme test ortamında tamamlanır | Hizmet bedeli iyzico sandbox’ında tamamlandı (backend, gerçek sandbox çağrısıyla); keşif aşaması ücretsiz olduğundan tek aşamalı. Telefonda doğrulama [sonuç] |
+| 5 | İki aşamalı ödeme test ortamında tamamlanır | Hizmet bedeli iyzico sandbox'ında telefonda tamamlandı (3D Secure dahil); keşif aşaması ücretsiz olduğundan tek aşamalı ödeme |
 | 6 | Kullanılabilirlik: 10 kullanıcının %80’i görevi tamamlar, SUS ≥ 70 | [Test yapılacak] |
 
 ### 7.4 Kullanılabilirlik testi (SUS)
@@ -185,7 +218,7 @@ Plan `TEST_SENARYOLARI.md` sonundadır. [Katılımcı sayısı, görev tamamlama
 ## 8. Yöntem
 
 Çalışma Scrum yaklaşımıyla iki haftalık sprintler halinde planlanmıştır; kod ortak bir GitHub deposunda
-(`ygzsrc01/mico-usta-mobil`) özellik dalları ve pull request ile geliştirilir. Geliştirme sürecinde, üniversitenin de
+(`ygzsrc01/mico-usta-final`: mobil, backend ve belgeler tek depoda) özellik dalları ve pull request ile geliştirilir. Geliştirme sürecinde, üniversitenin de
 desteklediği şekilde, yapay zekâ destekli bir kodlama asistanı kullanılmıştır. Asistan; iskelet, API entegrasyonu,
 ekranlar, birim testleri ve belgelerin hazırlanmasında yardımcı olmuştur. Kapsam kararları, mimari tercihler,
 backend ile sunum arasındaki farkların değerlendirilmesi, canlı sistemde deneme yapıp yapmama kararı ve çıktıların
@@ -196,10 +229,12 @@ telefonda doğrulanması geliştiriciye aittir. [Kullanılan araç ve kapsam, ü
   ve genel (HTTPS) bir sunucu adresi gerekir. Kimlik doğrulama için gerçek TCKN beyanı da canlıda zorunludur.
 - Google ile giriş test modundadır (yalnızca eklenen test kullanıcıları). Yayına almak için OAuth onay ekranı doğrulaması
   gerekir. iOS için ayrıca Apple Developer hesabı ve iOS istemci kimliği gerekir; şu an doğrulanan platform Android’dir.
-- SMS kodları geliştirmede yanıtta döner; canlıda bir SMS sağlayıcısı (Twilio) hesabı gerekir.
+- SMS kodları geliştirmede yanıtta döner; canlıda bir SMS sağlayıcısı (ör. Netgsm, İleti Merkezi) gerekir. Kayıt ve şifre sıfırlama buna bağlıdır.
+- Usta özgeçmişi (CV) dosyaları tahmin edilemez adreste durur ama oturumsuz açılabilir; canlıda yetkili indirme gerekir.
+- Demo ustalar ve test şifresi (`npm run demo:ustalar`) yalnız geliştirme/sunum içindir.
 - Yüklenen dosyalar sunucu diskinde tutulur; canlıda bulut depolamaya taşınmalıdır.
-- Push bildirim ve canlı mesajlaşma: backend’de uç noktalar tanımlanmalıdır.
-- Abonelik başvurusu ve ev hizmetleri (backend’de yeni genişliyor) mobil kapsamda değerlendirilmelidir.
+- Canlı mesajlaşma yoktur; push bildirimi cihazda (geliştirme derlemesiyle) denenmelidir.
+- Usta ataması otomatik modda yalnız uzmanlık ve açık iş sayısına bakar; konum/uzaklık ve müsaitlik takvimi katılmamıştır.
 - Arıza analizi: şu an yalnızca kategori önerisi var; görsel/sesli tanı gelecek çalışmadır.
 
 ## 10. Kaynakça (sunumdan)
