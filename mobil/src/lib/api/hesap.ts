@@ -19,3 +19,7 @@ export const bildirimiOkunduYap = (id: string) =>
 
 export const tumBildirimleriOkunduYap = () =>
   istek<{ count: number }>("/api/notifications/read-all", { method: "POST" });
+
+// Şifre değiştir: mevcut şifre doğrulanır (POST /api/users/me/password).
+export const sifreDegistir = (currentPassword: string, newPassword: string) =>
+  istek<{ changed: boolean }>("/api/users/me/password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) });

@@ -178,8 +178,16 @@ router.post("/otp/request", async (req, res) => {
   }
 });
 
-// OTP KODUNU DOĞRULAMA
+// OTP KODUNU DOĞRULAMA (yalnız kodla giriş). Mobil artık telefon + şifre kullanır; bu uç yalnız OTP_ILE_GIRIS=true iken açıktır
+// (otomatik testler ve eski istemciler için). Canlıda KAPALI kalmalı: yoksa şifre atlanarak kodla hesap açılabilir.
 router.post("/otp/verify", async (req, res) => {
+  if (String(process.env.OTP_ILE_GIRIS).toLowerCase() !== "true") {
+    return res.status(410).json({
+      success: false,
+      data: null,
+      error: { message: "Kodla giriş kapatıldı. Telefon numaranız ve şifrenizle giriş yapın ya da kayıt olun." },
+    });
+  }
   try {
     const phone = telefonDuzenle(req.body.phone);
     const code = req.body.code;

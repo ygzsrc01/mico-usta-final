@@ -191,7 +191,9 @@ async function main() {
   kontrol(d.durum !== 429, "kilit yalnız o hesabı etkiler");
 
   bolum("Şifremi unuttum ve şifresiz eski hesaplar");
-  d = await api("POST", "/api/auth/login", null, { phone: YONETICI.replace("+90", "0"), password: "Herhangi123" });
+  const eskiNo = rastgele();
+  await dogrula(eskiNo, "Customer"); // eski yöntemle (test ortamında OTP_ILE_GIRIS=true gerekir) açılmış şifresiz hesap
+  d = await api("POST", "/api/auth/login", null, { phone: eskiNo, password: "Herhangi123" });
   kontrol(d.durum === 409 && d.error?.code === "NO_PASSWORD", "şifresiz eski hesap için \"şifre belirleyin\" yanıtı döner");
   const kodSifre = await kodAl(kayitNo);
   d = await api("POST", "/api/auth/password/reset", null, { phone: kayitNo, code: kodSifre, newPassword: "kisa" });
@@ -205,6 +207,21 @@ async function main() {
   kontrol(d.durum === 401, "eski şifre artık geçmez");
   d = await api("POST", "/api/auth/password/reset", null, { phone: rastgele(), code: "123456", newPassword: "YeniSifre456" });
   kontrol(d.durum === 404, "kayıtsız numara için şifre sıfırlanamaz");
+
+  bolum("Profilden şifre değiştirme");
+  const oturumum = (await api("POST", "/api/auth/login", null, { phone: kayitNo, password: "YeniSifre456" })).data;
+  d = await api("POST", "/api/users/me/password", oturumum.accessToken, { currentPassword: "Yanlis123", newPassword: "Degisti789A" });
+  kontrol(d.durum === 401 && d.error?.attemptsLeft === 4, "mevcut şifre yanlışsa değiştirilemez");
+  d = await api("POST", "/api/users/me/password", oturumum.accessToken, { currentPassword: "YeniSifre456", newPassword: "zayif" });
+  kontrol(d.durum === 400, "zayıf yeni şifre reddedilir");
+  d = await api("POST", "/api/users/me/password", oturumum.accessToken, { currentPassword: "YeniSifre456", newPassword: "Degisti789A" });
+  kontrol(d.success, "doğru mevcut şifreyle değiştirilir");
+  d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: "Degisti789A" });
+  kontrol(d.success, "yeni şifreyle giriş yapılır (değiştirme sonrası)");
+  d = await api("POST", "/api/auth/login", null, { phone: kayitNo, password: "YeniSifre456" });
+  kontrol(d.durum === 401, "eski şifre artık geçmez (değiştirme sonrası)");
+  d = await api("POST", "/api/users/me/password", null, { currentPassword: "a", newPassword: "Degisti789A" });
+  kontrol(d.durum === 401, "oturumsuz şifre değiştirilemez");
 
   bolum("Usta kaydı (şifreli)");
   const ustaKayit = rastgele();

@@ -59,8 +59,8 @@ SMS sağlayıcısı yokken giriş kodu geliştirmede ekranda otomatik doldurulur
 |---|---|---|
 | `cd mobil && npm test` | Birim testleri (jest) | 43/43 |
 | `cd mobil && npx tsc --noEmit` | Tip kontrolü | temiz |
-| `cd backend && npm run test:akis` | Uçtan uca akış (çalışan backend, `ODEME_MODU=demo`) | 151/151 |
-| `cd backend && npm run test:odeme` | Telefon kuralı, şifreli kayıt/giriş, şifre kilidi, rol seçimli giriş, usta başvurusu ve onayı, Google, iyzico sandbox (`ODEME_MODU=iyzico`) | 84/84 |
+| `cd backend && npm run test:akis` | Uçtan uca akış (çalışan backend, `ODEME_MODU=demo`, `OTP_ILE_GIRIS=true`) | 151/151 |
+| `cd backend && npm run test:odeme` | Telefon kuralı, şifreli kayıt/giriş, şifre kilidi, rol seçimli giriş, usta başvurusu ve onayı, Google, iyzico sandbox (`ODEME_MODU=iyzico`) | 90/90 |
 | `mobil/TEST_SENARYOLARI.md` | 22 elle/web senaryosu | Taylan web'de otomatik koşturmuş; bu birleşik sürümde yeniden koşturulmadı |
 
 ## Belgeler

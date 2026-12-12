@@ -10,7 +10,9 @@ import { KategoriCipleri } from "@/components/KategoriCipleri";
 import { TercihSatiri } from "@/components/TercihSatiri";
 import { VeriDurumu } from "@/components/VeriDurumu";
 import { useOturum } from "@/context/OturumContext";
-import { profilGetir, profilGuncelle } from "@/lib/api/hesap";
+import { SifreGirdisi } from "@/components/SifreGirdisi";
+import { profilGetir, profilGuncelle, sifreDegistir } from "@/lib/api/hesap";
+import { SIFRE_KURALI, sifreGecerliMi } from "@/lib/sifre";
 import type { Dil, Profil } from "@/lib/api/tipler";
 import { useVeri } from "@/lib/useVeri";
 import { bosluk, renk, yaricap, yazi } from "@/theme";
@@ -25,6 +27,32 @@ const diller = [
 // Müşteri ve usta akışında aynı ekran kullanılır.
 export function ProfilEkrani({ ek }: { ek?: ReactNode } = {}) {
   const { kullanici, cikisYap } = useOturum();
+  const [sifreAcik, setSifreAcik] = useState(false);
+  const [eskiSifre, setEskiSifre] = useState("");
+  const [yeniSifre, setYeniSifre] = useState("");
+  const [yeniSifre2, setYeniSifre2] = useState("");
+  const [sifreMesaj, setSifreMesaj] = useState<{ tur: "hata" | "tamam"; yazi: string } | null>(null);
+  const [sifreYukleniyor, setSifreYukleniyor] = useState(false);
+
+  const sifreyiDegistir = async () => {
+    if (!eskiSifre) return setSifreMesaj({ tur: "hata", yazi: "Mevcut şifrenizi girin." });
+    if (!sifreGecerliMi(yeniSifre)) return setSifreMesaj({ tur: "hata", yazi: SIFRE_KURALI });
+    if (yeniSifre !== yeniSifre2) return setSifreMesaj({ tur: "hata", yazi: "Yeni şifreler aynı değil." });
+    setSifreMesaj(null);
+    setSifreYukleniyor(true);
+    try {
+      await sifreDegistir(eskiSifre, yeniSifre);
+      setSifreMesaj({ tur: "tamam", yazi: "Şifreniz değiştirildi." });
+      setEskiSifre("");
+      setYeniSifre("");
+      setYeniSifre2("");
+      setSifreAcik(false);
+    } catch (e) {
+      setSifreMesaj({ tur: "hata", yazi: e instanceof Error ? e.message : "Şifre değiştirilemedi." });
+    } finally {
+      setSifreYukleniyor(false);
+    }
+  };
   const router = useRouter();
   const onizleme = kullanici?.id === "onizleme";
 
@@ -158,6 +186,23 @@ export function ProfilEkrani({ ek }: { ek?: ReactNode } = {}) {
               secili={profil.preferredLanguage}
               sec={(id) => id && void kaydet({ preferredLanguage: id as Dil })}
             />
+          </View>
+
+          <View style={styles.kutu}>
+            <Text style={styles.bolum}>ŞİFRE</Text>
+            {sifreAcik ? (
+              <>
+                <SifreGirdisi etiket="Mevcut şifre" value={eskiSifre} onChangeText={setEskiSifre} />
+                <SifreGirdisi etiket="Yeni şifre" value={yeniSifre} onChangeText={setYeniSifre} />
+                <SifreGirdisi etiket="Yeni şifre (tekrar)" value={yeniSifre2} onChangeText={setYeniSifre2} />
+                <Text style={yazi.soluk}>{SIFRE_KURALI}</Text>
+                <Dugme yazi="Şifreyi değiştir" basildi={sifreyiDegistir} yukleniyor={sifreYukleniyor} />
+                <Dugme ikincil yazi="Vazgeç" basildi={() => (setSifreAcik(false), setSifreMesaj(null))} />
+              </>
+            ) : (
+              <Dugme ikincil yazi="Şifre değiştir" basildi={() => (setSifreAcik(true), setSifreMesaj(null))} />
+            )}
+            {sifreMesaj ? <Text style={{ color: sifreMesaj.tur === "hata" ? renk.hata : renk.basari, fontWeight: "600" }}>{sifreMesaj.yazi}</Text> : null}
           </View>
 
           <Text style={[yazi.soluk, durum === "hata" && { color: renk.hata }]}>

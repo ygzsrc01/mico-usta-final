@@ -241,7 +241,7 @@ router.post(
        VALUES ($1, $2, $3, 'Technician', $4, $5, $6, $7, $8) RETURNING id`,
       [g.tel, g.ad, g.eposta, g.uzmanlik, g.sehir, g.bio, g.sertifikalar, g.alanlar],
     );
-    const u = await pool.query(`${ustaSecimi} AND u.id = $1 GROUP BY u.id`, [r.rows[0].id]);
+    const u = await pool.query(`${ustaSecimi} AND u.id = $1 GROUP BY u.id, a.storage_key`, [r.rows[0].id]);
     return basari(res, ustaDonustur(u.rows[0]), 201);
   }),
 );
@@ -260,7 +260,7 @@ router.put(
       [req.params.id, g.ad, g.tel, g.eposta, g.uzmanlik, g.sehir, g.bio, g.sertifikalar, g.alanlar],
     );
     if (!r.rows[0]) throw new IstekHatasi(404, "Usta bulunamadı.");
-    const u = await pool.query(`${ustaSecimi} AND u.id = $1 GROUP BY u.id`, [req.params.id]);
+    const u = await pool.query(`${ustaSecimi} AND u.id = $1 GROUP BY u.id, a.storage_key`, [req.params.id]);
     return basari(res, ustaDonustur(u.rows[0]));
   }),
 );

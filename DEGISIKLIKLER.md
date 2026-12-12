@@ -59,3 +59,12 @@ demo karttır (iyzico yalnız hizmet teklifi ödemesinde).
 - Şifre kuralı: en az 8 karakter, en az bir harf ve bir rakam. "Şifremi unuttum": `POST /api/auth/password/reset` (SMS kodu + yeni şifre). Şifresi olmayan eski hesaplar (demo müşteri/usta/yönetici) da bu yolla şifre belirler.
 - Eski `/api/auth/otp/*` uçları (yalnız kodla giriş) test betikleri ve geriye uyumluluk için duruyor; mobil artık kullanmıyor. Canlıya çıkmadan önce kapatılabilir.
 - Veritabanı: `sql/11_sifre.sql`. Test: `npm run test:odeme` 84/84.
+
+## Güvenlik ve düzeltmeler (12.12.2026)
+
+- Profilden şifre değiştirme: `POST /api/users/me/password` (mevcut şifre doğrulanır, yanlış denemeler girişle aynı kilide sayılır); profil ekranında "Şifre değiştir".
+- Yalnız kodla giriş (`POST /api/auth/otp/verify`) varsayılan KAPALI (410). Yalnız otomatik testler için `.env`'de `OTP_ILE_GIRIS=true` yapılır; canlıda false kalmalı. (`/otp/request` "Şifremi unuttum" için açık.)
+- `npm run demo:ustalar` demo ustalara ve demo hesaplara (05000000001-3) test şifresi yazar (`DEMO_SIFRE`, varsayılan `12345678A`). Yalnız geliştirme/sunum için.
+- Düzeltme: yönetici "usta ekle/düzenle" (`/api/admin/technicians`) başvuru alanları eklendikten sonra 500 veriyordu (GROUP BY); uçtan uca test yakaladı, giderildi.
+- Düzeltme: `yeni-db.sh` yalnız 01-09 numaralı SQL'leri çalıştırıyordu; artık tüm numaralı dosyaları (10, 11 dahil) çalıştırır.
+- Testler: uçtan uca 151/151 (demo modu, temiz veritabanı), `test:odeme` 90/90, mobil birim 43/43. Test ortamında `.env`'de `OTP_ILE_GIRIS=true` gerekir.
