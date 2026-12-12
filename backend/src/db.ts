@@ -16,6 +16,8 @@ export const pool = new Pool({
   password: process.env.DB_PASSWORD,
   // Randevu günleri İstanbul saatine göre hesaplanır (takvim ve "YYYY-MM-DD" dönüşümleri için).
   options: "-c timezone=Europe/Istanbul",
+  // Bulut veritabanları (Neon, Render vb.) SSL ister: DB_SSL=true
+  ...(process.env.DB_SSL === "true" ? { ssl: { rejectUnauthorized: false } } : {}),
 });
 
 pool.on("connect", () => {

@@ -58,7 +58,7 @@ export default function Dogrulama() {
     try {
       const sonuc = await otpIste(telefon);
       setSaniye(sonuc.resendAfterSeconds);
-      if (__DEV__ && sonuc.devCode) {
+      if (sonuc.devCode) {
         setKod(sonuc.devCode);
         setGelistirme(true);
       }

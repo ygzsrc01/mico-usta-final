@@ -1,0 +1,26 @@
+# Render "Blueprint": backend'i Dockerfile'dan yayınlar. Veritabanı Neon'da (ücretsiz) tutulur; değerleri Render panelinden girin.
+services:
+  - type: web
+    name: mico-usta-api
+    runtime: docker
+    plan: free            # Yüklenen dosyaların kalıcı olması için "starter" + aşağıdaki disk gerekir
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: DB_SSL, value: "true" }
+      - { key: OTP_KODUNU_GOSTER, value: "true" }   # gerçek SMS yokken kod ekranda görünür (sunum modu)
+      - { key: ODEME_MODU, value: iyzico }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: PUBLIC_BASE_URL, sync: false }       # https://mico-usta-api.onrender.com
+      - { key: DB_HOST, sync: false }
+      - { key: DB_PORT, value: "5432" }
+      - { key: DB_NAME, sync: false }
+      - { key: DB_USER, sync: false }
+      - { key: DB_PASSWORD, sync: false }
+      - { key: IYZICO_API_KEY, sync: false }
+      - { key: IYZICO_SECRET_KEY, sync: false }
+      - { key: IYZICO_BASE_URL, value: "https://sandbox-api.iyzipay.com" }
+    # disk:                # starter planda açın; yüklemeler yeniden başlatmada silinmez
+    #   name: yuklemeler
+    #   mountPath: /app/uploads
+    #   sizeGB: 1

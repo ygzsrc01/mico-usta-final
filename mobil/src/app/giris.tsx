@@ -78,7 +78,7 @@ export default function Giris() {
       const sonuc = await kayitOl({ role: rol === "Technician" ? "Technician" : "Customer", fullName: ad.trim(), phone: telefon, email: eposta.trim(), password: sifre });
       router.push({
         pathname: "/dogrulama",
-        params: { telefon, rol, mod: "kayit", bekle: String(sonuc.resendAfterSeconds), devKod: __DEV__ && sonuc.devCode ? sonuc.devCode : "" },
+        params: { telefon, rol, mod: "kayit", bekle: String(sonuc.resendAfterSeconds), devKod: sonuc.devCode ? sonuc.devCode : "" },
       });
     } catch (e) {
       setHata(e instanceof Error ? e.message : "Kayıt başlatılamadı.");
@@ -96,7 +96,7 @@ export default function Giris() {
       const sonuc = await otpIste(telefon);
       router.push({
         pathname: "/dogrulama",
-        params: { telefon, rol, mod: "sifre", bekle: String(sonuc.resendAfterSeconds), devKod: __DEV__ && sonuc.devCode ? sonuc.devCode : "" },
+        params: { telefon, rol, mod: "sifre", bekle: String(sonuc.resendAfterSeconds), devKod: sonuc.devCode ? sonuc.devCode : "" },
       });
     } catch (e) {
       setHata(e instanceof Error ? e.message : "Kod gönderilemedi.");
