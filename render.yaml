@@ -1,8 +1,10 @@
-# Render "Blueprint": backend'i Dockerfile'dan yayınlar. Veritabanı Neon'da (ücretsiz) tutulur; değerleri Render panelinden girin.
+# Render "Blueprint" (depo kökünde olmalı): backend/ klasöründeki Dockerfile ile yayınlar. Veritabanı Neon'da; değerleri Render panelinden girin.
 services:
   - type: web
     name: mico-usta-api
     runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
     plan: free            # Yüklenen dosyaların kalıcı olması için "starter" + aşağıdaki disk gerekir
     healthCheckPath: /api/health
     envVars:

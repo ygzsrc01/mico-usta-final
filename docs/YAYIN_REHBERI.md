@@ -14,7 +14,7 @@ Gerekli hesaplar: **Neon** (veritabanı), **Render** (sunucu). İkisine GitHub h
    node scripts/db-kur.mjs
    ```
    İsteğe bağlı: 50 demo usta için `npm run demo:ustalar` (aynı ortam değişkenleriyle).
-3. **Render** (render.com) → New → Blueprint → `ygzsrc01/mico-usta-final` deposunu seç, kök olarak `backend/render.yaml`.
+3. **Render** (render.com) → New → Blueprint → `ygzsrc01/mico-usta-final` deposunu seç, kök olarak `render.yaml` (depo kökünde).
    Sorulan değerler: `DB_*` (Neon'dan), `PUBLIC_BASE_URL` (Render'ın verdiği `https://....onrender.com`), `IYZICO_API_KEY` / `IYZICO_SECRET_KEY` (sandbox anahtarların; yalnız Render paneline yaz, depoya değil).
 4. Yönetici hesabı: Render → Shell → `npm run kullanici-rolu -- +905XXXXXXXXX Admin`, sonra uygulamada "Şifremi unuttum" ile şifre belirle.
 5. Kontrol: `https://....onrender.com/api/health` açılmalı.
