@@ -12,7 +12,8 @@
       },
       "ios": {
         "simulator": true
-      }
+      },
+      "channel": "development"
     },
     "preview": {
       "distribution": "internal",
@@ -21,13 +22,15 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://mico-usta-api.onrender.com"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://mico-usta-api.onrender.com"
-      }
+      },
+      "channel": "production"
     }
   },
   "submit": {
