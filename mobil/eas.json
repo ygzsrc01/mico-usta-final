@@ -20,13 +20,13 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.1.102:3000"
+        "EXPO_PUBLIC_API_URL": "https://mico-usta-api.onrender.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://SUNUCU_ADRESI"
+        "EXPO_PUBLIC_API_URL": "https://mico-usta-api.onrender.com"
       }
     }
   },
