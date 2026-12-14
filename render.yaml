@@ -26,3 +26,17 @@ services:
     #   name: yuklemeler
     #   mountPath: /app/uploads
     #   sizeGB: 1
+
+  # Web sürümü: iPhone/Android tarayıcısında açılır, "Ana ekrana ekle" ile uygulama gibi görünür.
+  - type: web
+    name: mico-usta-web
+    runtime: static
+    buildCommand: cd mobil && npm ci && npx expo export -p web && node scripts/pwa-ekle.cjs
+    staticPublishPath: ./mobil/dist
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: EXPO_PUBLIC_API_URL, value: "https://mico-usta-api.onrender.com" }
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
